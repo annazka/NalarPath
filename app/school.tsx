@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { T } from "./content";
-type Item = { prompt: string; answer?: string; source?: string };
+import Create from "./create";
+import { isCorrect, Item, PublicItem } from "./quiz";
 type Quiz = { id: number; title: string; owner: number; cid: number | null };
 type Data = {
   user: { id: number; name: string; role: string } | null;
@@ -14,9 +15,90 @@ type Data = {
     answers: string;
   }[];
 };
+// The API answers in Indonesian; English pages translate the known messages.
+const english: Record<string, string> = {
+  "Data tidak valid": "Invalid data",
+  "Maksimal 3 MB": "3 MB maximum",
+  "Gunakan PDF, DOCX atau TXT": "Use PDF, DOCX or TXT",
+  "Nama sudah dipakai": "That username is taken",
+  "Nama atau sandi salah": "Wrong username or password",
+  "Kode kelas tidak ditemukan": "Class code not found",
+  "Latihan tidak tersedia": "This quiz is not available",
+  "Berkas ini tidak berisi teks": "This file contains no text",
+  "PDF ini tidak berisi teks, kemungkinan hasil pindai. Jalankan OCR lalu unggah lagi, atau tempel teksnya.":
+    "This PDF has no text and is probably a scan. Run OCR and upload it again, or paste the text.",
+  "Tambahkan kalimat lengkap dengan istilah yang jelas. PDF harus berisi teks.":
+    "Add complete sentences with clear terms. PDFs must contain text.",
+  "Periksa format materi dan coba lagi.":
+    "Check the format of your notes and try again.",
+};
+const MISTAKE = /^(?:Kesalahan umum|Common mistake)\s*:\s*/i;
+function Review({ q, answer, t }: { q: Item; answer?: string; t: T }) {
+  const lines = (q.explanation || "").split("\n"),
+    mistake = lines.find((v) => MISTAKE.test(v)),
+    steps = lines.filter((v) => v !== mistake).join("\n"),
+    right = answer !== undefined && isCorrect(q, answer);
+  return (
+    <div className="proof">
+      <b className="plain">{q.prompt}</b>
+      {q.options.length > 0 && (
+        <ul className="choices">
+          {q.options.map((o) => (
+            <li
+              key={o}
+              className={o === q.answer ? "right" : o === answer ? "wrong" : ""}
+            >
+              {o}
+              {o === q.answer && <strong> · {t("Kunci", "Key")}</strong>}
+              {o === answer && (
+                <strong> · {t("Jawaban dikirim", "Submitted answer")}</strong>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className="versus">
+        {answer !== undefined && (
+          <div className={right ? "right" : "wrong"}>
+            <dt>
+              {t("Jawaban dikirim", "Submitted answer")} ·{" "}
+              {right
+                ? t("✓ Benar", "✓ Correct")
+                : t("✗ Belum tepat", "✗ Incorrect")}
+            </dt>
+            <dd>{answer}</dd>
+          </div>
+        )}
+        <div className="right">
+          <dt>{t("Kunci", "Key")}</dt>
+          <dd>{q.answer}</dd>
+        </div>
+      </dl>
+      {steps.trim() && (
+        <>
+          <h4>{t("Langkah penyelesaian", "Solution steps")}</h4>
+          <p className="plain">{steps}</p>
+        </>
+      )}
+      {mistake && (
+        <>
+          <h4>{t("Kesalahan yang mungkin terjadi", "Possible mistake")}</h4>
+          <p className="plain">{mistake.replace(MISTAKE, "")}</p>
+        </>
+      )}
+      {q.source && (
+        <>
+          <h4>{t("Kutipan materi", "Source quote")}</h4>
+          <blockquote>{q.source}</blockquote>
+        </>
+      )}
+    </div>
+  );
+}
 export default function School({ t }: { t: T }) {
   const [data, D] = useState<Data>(),
-    [items, I] = useState<Item[]>([]),
+    [items, I] = useState<(Item | PublicItem)[]>([]),
+    [drafting, setDrafting] = useState(false),
     [quiz, Q] = useState<Quiz>(),
     [error, E] = useState(""),
     [busy, B] = useState(false);
@@ -28,7 +110,7 @@ export default function School({ t }: { t: T }) {
     const result = await res.json();
     if (!res.ok)
       throw Error(
-        result.error ||
+        t(result.error, english[result.error] || result.error) ||
           t(
             "Sesi berakhir. Muat ulang halaman.",
             "Session expired. Reload the page.",
@@ -40,14 +122,17 @@ export default function School({ t }: { t: T }) {
     B(true);
     E("");
     try {
-      if (action === "generate") I(await request(action, form));
-      else if (action === "open") {
-        I(await request(action, form));
+      if (action === "open") {
+        const next = await request(action, form);
+        D(await request("list"));
+        I(next);
         Q(selected);
       } else {
-        if (action === "save") form.set("items", JSON.stringify(items));
         if (action === "submit")
-          form.set("answers", JSON.stringify(form.getAll("answer")));
+          form.set(
+            "answers",
+            JSON.stringify(items.map((_, i) => form.get("answer-" + i))),
+          );
         if (action !== "list") await request(action, form);
         D(await request("list"));
         if (action === "submit") I(await request("open", form));
@@ -80,7 +165,16 @@ export default function School({ t }: { t: T }) {
     Q(undefined);
     E("");
   };
-  const results = data?.results?.filter((r) => r.qid === quiz?.id) || [];
+  function open(q: Quiz, take: boolean) {
+    const form = new FormData();
+    form.set("id", String(q.id));
+    if (take) form.set("take", "1");
+    run("open", form, q);
+  }
+  const results = data?.results?.filter((r) => r.qid === quiz?.id) || [],
+    own = results.find((r) => r.uid === user?.id),
+    review =
+      items.length > 0 && "answer" in items[0] ? (items as Item[]) : null;
   return (
     <section className="panel school">
       {error && <p role="alert">{error}</p>}
@@ -144,121 +238,98 @@ export default function School({ t }: { t: T }) {
             {quiz ? (
               <>
                 <h2>{quiz.title}</h2>
-                {items[0].answer !== undefined ? (
+                {review ? (
                   <>
-                    {items.map((q, i) => (
-                      <div className="proof" key={i}>
-                        <b>{q.prompt}</b>
-                        <p>
-                          {t("Kunci", "Key")} · {q.answer}
-                        </p>
-                        <small>{q.source}</small>
-                      </div>
-                    ))}
-                    <h3>{t("Hasil latihan", "Results")}</h3>
-                    {results.map((r) => (
-                      <details key={r.uid}>
-                        <summary>
-                          {r.name} · {r.score}/{items.length}
-                        </summary>
-                        {JSON.parse(r.answers).map((a: string, i: number) => (
-                          <p key={i}>
-                            {items[i].prompt} → {a}{" "}
-                            {a.toLowerCase().replace(/\s+/g, " ") ===
-                            items[i].answer
-                              ?.trim()
-                              .toLowerCase()
-                              .replace(/\s+/g, " ")
-                              ? "✓"
-                              : "✗"}
-                          </p>
-                        ))}
-                      </details>
-                    ))}
-                    {!results.length && (
-                      <p>
-                        {t(
-                          "Belum ada jawaban siswa.",
-                          "No student responses yet.",
-                        )}
+                    {own && (
+                      <p className="notice" role="status">
+                        {t("Nilaimu", "Your score")} ·{" "}
+                        <b>
+                          {own.score}/{items.length}
+                        </b>
                       </p>
                     )}
+                    {review.map((q, i) => (
+                      <Review
+                        key={i}
+                        q={q}
+                        t={t}
+                        answer={own && JSON.parse(own.answers)[i]}
+                      />
+                    ))}
                     {quiz.owner === user.id && (
-                      <button
-                        onClick={() =>
-                          I(items.map((q) => ({ prompt: q.prompt })))
-                        }
-                      >
-                        {t("Kerjakan sendiri", "Take quiz")}
-                      </button>
+                      <>
+                        <h3>{t("Hasil latihan", "Results")}</h3>
+                        {results.map((r) => (
+                          <details key={r.uid}>
+                            <summary>
+                              {r.name} · {r.score}/{items.length}
+                            </summary>
+                            {review.map((q, i) => (
+                              <Review
+                                key={i}
+                                q={q}
+                                t={t}
+                                answer={JSON.parse(r.answers)[i]}
+                              />
+                            ))}
+                          </details>
+                        ))}
+                        {!results.length && (
+                          <p>
+                            {t(
+                              "Belum ada jawaban siswa.",
+                              "No student responses yet.",
+                            )}
+                          </p>
+                        )}
+                        {!own && (
+                          <button onClick={() => open(quiz, true)}>
+                            {t("Kerjakan sendiri", "Take quiz")}
+                          </button>
+                        )}
+                      </>
                     )}
                   </>
                 ) : (
                   <form onSubmit={submit("submit")}>
                     <input type="hidden" name="id" value={quiz.id} />
-                    {items.map((q, i) => (
-                      <label key={i}>
-                        {q.prompt}
-                        <input
-                          name="answer"
-                          maxLength={500}
-                          required
-                          autoComplete="off"
-                        />
-                      </label>
-                    ))}
+                    {items.map((q, i) =>
+                      q.type === "choice" ? (
+                        <fieldset key={i} className="question">
+                          <legend className="plain">{q.prompt}</legend>
+                          <div className="options">
+                            {q.options.map((o) => (
+                              <label key={o}>
+                                <input
+                                  type="radio"
+                                  name={"answer-" + i}
+                                  value={o}
+                                  required
+                                />
+                                {o}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ) : (
+                        <label key={i} className="plain">
+                          {q.prompt}
+                          <input
+                            name={"answer-" + i}
+                            maxLength={500}
+                            required
+                            autoComplete="off"
+                          />
+                        </label>
+                      ),
+                    )}
                     <button className="primary">
                       {t("Kirim jawaban", "Submit answers")}
                     </button>
                   </form>
                 )}
               </>
-            ) : items.length ? (
-              <form onSubmit={submit("save")}>
-                <h2>{t("Periksa soal", "Review questions")}</h2>
-                <input
-                  name="title"
-                  required
-                  maxLength={100}
-                  placeholder={t("Judul latihan", "Quiz title")}
-                />
-                {items.map((q, i) => (
-                  <div className="proof" key={i}>
-                    <small>{q.source}</small>
-                    {(["prompt", "answer"] as const).map((k) => (
-                      <label key={k}>
-                        {k === "prompt"
-                          ? t("Soal", "Question")
-                          : t("Kunci", "Answer")}
-                        <textarea
-                          required
-                          maxLength={500}
-                          value={q[k]}
-                          onChange={(e) =>
-                            I(
-                              items.map((it, j) =>
-                                j === i ? { ...it, [k]: e.target.value } : it,
-                              ),
-                            )
-                          }
-                        />
-                      </label>
-                    ))}
-                    {items.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => I(items.filter((_, j) => j !== i))}
-                      >
-                        {t("Hapus soal", "Remove")}
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button className="primary">
-                  {t("Simpan latihan", "Save quiz")}
-                </button>
-              </form>
-            ) : (
+            ) : drafting ? null : (
               <>
                 <h2>{t("Kelas", "Classes")}</h2>
                 <form
@@ -290,40 +361,10 @@ export default function School({ t }: { t: T }) {
                     )}
                   </p>
                 ))}
-                <h2>{t("Buat soal dari materi", "Create questions")}</h2>
-                <form onSubmit={submit("generate")}>
-                  <label>
-                    PDF, DOCX, TXT · 3 MB
-                    <input type="file" name="file" accept=".pdf,.docx,.txt" />
-                  </label>
-                  <textarea
-                    name="text"
-                    rows={4}
-                    placeholder={t(
-                      "Atau tempel materi di sini…",
-                      "Or paste your notes here…",
-                    )}
-                  />
-                  <p>
-                    {t(
-                      "Hingga 10 soal isian. Periksa kunci sebelum menyimpan.",
-                      "Up to 10 fill-in questions. Review the keys before saving.",
-                    )}
-                  </p>
-                  <button className="primary">
-                    {t("Buat soal", "Generate")}
-                  </button>
-                </form>
                 <h2>{t("Latihan dan tugas", "Quizzes and assignments")}</h2>
                 {data.quizzes.map((q) => (
                   <div className="proof" key={q.id}>
-                    <button
-                      onClick={() => {
-                        const f = new FormData();
-                        f.set("id", String(q.id));
-                        run("open", f, q);
-                      }}
-                    >
+                    <button onClick={() => open(q, !teacher)}>
                       {q.title} →
                     </button>
                     <small>
@@ -352,6 +393,16 @@ export default function School({ t }: { t: T }) {
           </>
         )}
       </fieldset>
+      {user && (
+        <Create
+          key={user.id}
+          t={t}
+          hidden={!!quiz}
+          request={request}
+          onDraft={setDrafting}
+          onSaved={() => run("list")}
+        />
+      )}
     </section>
   );
 }

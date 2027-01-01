@@ -858,3 +858,117 @@ summary {
     padding: 10px;
   }
 }
+.school h4 {
+  margin: 14px 0 4px;
+}
+.school .plain {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.school p.plain {
+  margin: 4px 0;
+}
+.school blockquote {
+  margin: 6px 0;
+  padding: 4px 12px;
+  border-left: 3px solid #0aa980;
+  color: #425e58;
+}
+.school input[type="radio"],
+.school input[type="checkbox"] {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.school .options label,
+.school .check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school .check {
+  align-items: flex-start;
+}
+.school .check input {
+  margin-top: 4px;
+}
+.school .options input:not([type]) {
+  flex: 1;
+  width: 0;
+}
+.school .question {
+  margin: 20px 0;
+}
+.school legend {
+  padding: 0;
+  font-weight: 700;
+}
+.school .settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 14px;
+}
+.school .settings select:disabled {
+  background: #f1f4f2;
+  color: var(--mute);
+}
+.school progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #0aa980;
+}
+.school .choices {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.school .choices li,
+.school .versus > div {
+  padding: 8px 12px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.school .versus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0 10px;
+  margin: 10px 0;
+}
+.school .versus dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+.school .versus dd {
+  margin: 0;
+}
+.school .right {
+  border-color: var(--green) !important;
+}
+.school .right dt,
+.school .right strong {
+  color: var(--green);
+}
+.school .wrong {
+  border-color: #b16a14 !important;
+}
+.school .wrong dt,
+.school .wrong strong {
+  color: #91410b;
+}
+.school fieldset.proof {
+  padding: 18px;
+  margin: 10px 0;
+}
+.school .options .check {
+  align-items: center;
+}
+.school .options .check input {
+  margin-top: 0;
+}

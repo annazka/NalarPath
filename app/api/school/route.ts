@@ -12,15 +12,30 @@ export const runtime = "nodejs";
 const random = (n = 32) => randomBytes(n).toString("hex");
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 import { database } from "./database";
+import {
+  cleanItems,
+  isCorrect,
+  Item,
+  MAX_ITEMS,
+  MAX_MATERIAL,
+  normalizeMaterial,
+  publicItem,
+  readItems,
+} from "../../quiz";
+const OCR =
+  "PDF ini tidak berisi teks, kemungkinan hasil pindai. Jalankan OCR lalu unggah lagi, atau tempel teksnya.";
 function requireValid(ok: unknown, msg = "Data tidak valid") {
   if (!ok) throw Error(msg);
 }
 async function extract(file: File) {
   requireValid(file.size <= 3000000, "Maksimal 3 MB");
   const buf = Buffer.from(await file.arrayBuffer());
-  if (/\.txt$/i.test(file.name)) return buf.toString();
+  if (/\.txt$/i.test(file.name)) return { text: buf.toString(), cut: false };
   if (/\.docx$/i.test(file.name))
-    return (await mammoth.extractRawText({ buffer: buf })).value;
+    return {
+      text: (await mammoth.extractRawText({ buffer: buf })).value,
+      cut: false,
+    };
   requireValid(/\.pdf$/i.test(file.name), "Gunakan PDF, DOCX atau TXT");
   const { getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(new Uint8Array(buf));
@@ -32,13 +47,15 @@ async function extract(file: File) {
         content.items.map((item) => ("str" in item ? item.str : "")).join(" "),
       );
     }
-    return pages.join("\n");
+    const text = pages.join("\n");
+    requireValid(/[\p{L}\p{N}]{2}/u.test(text), OCR);
+    return { text, cut: pdf.numPages > 40 };
   } finally {
     await pdf.cleanup();
   }
 }
-function generate(raw: string) {
-  const items = [];
+function generate(raw: string, count: number, english: boolean) {
+  const items: Item[] = [];
   const seen = new Set<string>();
   for (const line of raw.slice(0, 60000).split(/(?<=[.!?])\s+|\n+/)) {
     const sentence = line.trim().replace(/\s+/g, " ");
@@ -54,11 +71,16 @@ function generate(raw: string) {
     if (!word || seen.has(word.toLowerCase())) continue;
     seen.add(word.toLowerCase());
     items.push({
+      type: "short",
       prompt: sentence.replace(word, "_____"),
+      options: [],
       answer: word,
+      explanation: english
+        ? `1. Find the sentence with the missing term in the notes.\n2. Compare it with the quote below.\n3. The missing term is "${word}".`
+        : `1. Cari kalimat dengan istilah yang hilang di materi.\n2. Bandingkan dengan kutipan di bawah.\n3. Istilah yang hilang adalah "${word}".`,
       source: sentence,
     });
-    if (items.length === 10) break;
+    if (items.length === count) break;
   }
   requireValid(
     items.length,
@@ -178,25 +200,28 @@ export async function POST(req: NextRequest) {
         cls.id,
         uid,
       );
-    } else if (action === "generate") {
+    } else if (action === "extract") {
       const file = data.get("file");
+      requireValid(file instanceof File && file.size);
+      const { text, cut } = await extract(file as File);
+      const material = normalizeMaterial(text);
+      requireValid(material, "Berkas ini tidak berisi teks");
+      return NextResponse.json({
+        text: material,
+        truncated: cut || text.trim().length > MAX_MATERIAL,
+      });
+    } else if (action === "generate") {
+      const file = data.get("file"),
+        count = Number(field("count") || MAX_ITEMS);
+      requireValid(Number.isInteger(count) && count > 0 && count <= MAX_ITEMS);
       const text =
-        file instanceof File && file.size ? await extract(file) : field("text");
-      return NextResponse.json(generate(text));
+        file instanceof File && file.size
+          ? (await extract(file)).text
+          : field("text");
+      return NextResponse.json(generate(text, count, field("lang") === "en"));
     } else if (action === "save") {
-      const items = JSON.parse(field("items"));
-      requireValid(
-        title.length > 0 &&
-          title.length <= 100 &&
-          Array.isArray(items) &&
-          items.length > 0 &&
-          items.length <= 10 &&
-          items.every((q) =>
-            [q.prompt, q.answer, q.source].every(
-              (v) => typeof v === "string" && v.trim() && v.length <= 500,
-            ),
-          ),
-      );
+      const items = cleanItems(JSON.parse(field("items")));
+      requireValid(items && title.length > 0 && title.length <= 100);
       await sql("INSERT INTO quizzes(owner,title,body) VALUES(?,?,?)").run(
         uid,
         title,
@@ -215,31 +240,30 @@ export async function POST(req: NextRequest) {
         "SELECT * FROM quizzes WHERE id=? AND " + access,
       ).get(id, uid, uid);
       requireValid(quiz, "Latihan tidak tersedia");
-      const items = JSON.parse(String(quiz.body));
+      const items = readItems(String(quiz.body));
       if (action === "open") {
+        // take=1 lets owners practise without receiving the keys first.
         const review =
-          quiz.owner === uid ||
+          (quiz.owner === uid && field("take") !== "1") ||
           (await sql("SELECT id FROM results WHERE qid=? AND uid=?").get(
             id,
             uid,
           ));
-        return NextResponse.json(
-          review ? items : items.map((q) => ({ prompt: q.prompt })),
-        );
+        return NextResponse.json(review ? items : items.map(publicItem));
       }
       const answers = JSON.parse(field("answers"));
       requireValid(
         Array.isArray(answers) &&
           answers.length === items.length &&
           answers.every(
-            (a) => typeof a === "string" && a.trim() && a.length <= 500,
+            (a, i) =>
+              typeof a === "string" &&
+              a.trim() &&
+              a.length <= 500 &&
+              (items[i].type !== "choice" || items[i].options.includes(a)),
           ),
       );
-      const normalize = (v: string) =>
-        v.trim().toLowerCase().replace(/\s+/g, " ");
-      const score = items.filter(
-        (q, i) => normalize(q.answer) === normalize(answers[i]),
-      ).length;
+      const score = items.filter((q, i) => isCorrect(q, answers[i])).length;
       await sql(
         "INSERT OR IGNORE INTO results(qid,uid,score,answers) VALUES(?,?,?,?)",
       ).run(id, uid, score, JSON.stringify(answers));
@@ -256,6 +280,8 @@ export async function POST(req: NextRequest) {
           "Nama atau sandi salah",
           "Kode kelas tidak ditemukan",
           "Latihan tidak tersedia",
+          "Berkas ini tidak berisi teks",
+          OCR,
         ].includes(error.message)) ||
       (error instanceof Error &&
         error.message.startsWith("Tambahkan kalimat")) ||
@@ -268,4 +294,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

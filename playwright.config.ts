@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests",
@@ -10,7 +12,12 @@ export default defineConfig({
   webServer: {
     command: "npm run start -- -H 127.0.0.1 -p 4182",
     url: "http://127.0.0.1:4182",
-    reuseExistingServer: true,
+    // Always a fresh server on a throwaway SQLite file, never data/ or Neon.
+    reuseExistingServer: false,
+    env: {
+      NALAR_DATA_DIR: join(tmpdir(), "nalarpath-test-" + process.pid),
+      DATABASE_URL: "",
+      POSTGRES_URL: "",
+    },
   },
 });
-
