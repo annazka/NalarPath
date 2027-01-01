@@ -1,4 +1,5 @@
 "use client";
+import School from "./school";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
@@ -343,6 +344,7 @@ export default function Lab() {
               [BookOpen, t("Latihan", "Practice"), ""],
               [GitCompare, t("Bandingkan", "Compare"), "demo"],
               [GraduationCap, t("Ruang guru", "Teachers"), "guru"],
+              [Layers, t("Kelas", "Classes"), "school"],
             ].map(([Icon, label, v]: any) => (
               <button
                 key={v}
@@ -379,7 +381,9 @@ export default function Lab() {
             )}
           </p>
         )}
-        {!view ? (
+        {view === "school" ? (
+          <School t={t} />
+        ) : !view ? (
           <>
             <section className="hero">
               <div className="copy">

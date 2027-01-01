@@ -5,11 +5,11 @@ export default defineConfig({
   expect: { timeout: 3500 },
   use: {
     channel: process.platform === "win32" ? "msedge" : undefined,
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: "http://127.0.0.1:4176",
   },
   webServer: {
-    command: "python -m http.server 4173 --bind 127.0.0.1 --directory out",
-    url: "http://127.0.0.1:4173",
+    command: "npm run start -- -H 127.0.0.1 -p 4176",
+    url: "http://127.0.0.1:4176",
     reuseExistingServer: true,
   },
 });

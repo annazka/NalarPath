@@ -1,1 +1,1 @@
-export default { output: "export", trailingSlash: true, devIndicators: false };
+export default { trailingSlash:true, devIndicators:false,serverExternalPackages:["pdf-parse","mammoth"] }

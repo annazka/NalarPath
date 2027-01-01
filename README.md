@@ -1,12 +1,19 @@
 # NalarPath
 
-Aplikasi latihan matematika visual dua bahasa. Gunakan Node.js 22+ dan npm. Jalankan perintah di direktori ini.
+Aplikasi latihan matematika visual dua bahasa. Gunakan Node.js 22.13+ dan npm. Jalankan perintah di direktori ini.
 
 - npm ci memasang dependensi berdasarkan lockfile.
 - npm run dev menjalankan mode pengembangan di http://localhost:3000.
-- npm run build membuat situs statis dalam out/. Sajikan isi direktori ini dari akar domain.
-- python -m http.server 4173 --bind 127.0.0.1 --directory out menjalankan pratinjau lokal di http://127.0.0.1:4173.
-- npm test setelah build menjalankan Playwright dengan Microsoft Edge di Windows. Platform lain perlu Chromium Playwright dan perintah python. Server uji otomatis dimulai jika port 4173 belum dipakai.
+- npm run build lalu npm start menjalankan aplikasi Next.js dengan API.
+- npm test setelah build menjalankan Playwright menggunakan Edge di Windows atau Chromium di platform lain.
+
+## Kelas dan materi
+
+Buka /id/school/ atau /en/school/. Daftar sebagai guru untuk membuat kelas, lalu bagikan kodenya. Siswa dapat bergabung, membuat latihan pribadi, atau mengerjakan tugas. Guru dapat memeriksa nilai dan jawaban per siswa. Setiap latihan menyimpan satu hasil per pengguna.
+
+Unggah PDF berbasis teks, DOCX, TXT hingga 3 MB atau tempel teks. Sistem memilih istilah dari kalimat untuk membuat hingga 10 soal isian. Periksa kunci sebelum menyimpan. Sistem menyimpan soal, kunci dan kutipan sumber, lalu membuang berkas asli. PDF hasil pindai membutuhkan OCR eksternal.
+
+SQLite menyimpan data di data/school.db. Untuk hosting gunakan server Node dengan volume persisten dan atur NALAR_DATA_DIR ke direktori volume. Nama pengguna dan kata sandi berlaku untuk akun lokal. Peran dipilih saat mendaftar.
 
 ## Demonstrasi
 
@@ -14,4 +21,4 @@ Buka /en/demo/ untuk kedua contoh. Bandingkan A dan B lalu coba penggeser. Di /i
 
 ## Batasan
 
-Hanya satu sesi aktif per tab. Memulai ulang atau mengganti materi meminta konfirmasi jika sesi sudah berjalan. Tidak ada data yang dikirim ke guru. Peta merupakan indikasi dari satu soal, bukan asesmen terstandardisasi. Aturan dan konten di app/content.ts, antarmuka di app/lab.tsx, ilustrasi interaktif di app/visual.tsx. Belum ada akun, backend, layanan AI atau pembayaran. Lihat NalarPath-PRD.md untuk rencana produk.
+Hanya satu sesi aktif per tab. Memulai ulang atau mengganti materi meminta konfirmasi jika sesi sudah berjalan. Hanya tugas yang diterbitkan lewat menu Kelas mengirimkan jawaban ke guru. Peta merupakan indikasi dari satu soal, bukan asesmen terstandardisasi. Aturan dan konten di app/content.ts, antarmuka di app/lab.tsx, ilustrasi interaktif di app/visual.tsx. Fitur kelas menggunakan API Next.js dan SQLite. Pembuatan soal berbasis aturan. Lihat NalarPath-PRD.md untuk rencana produk.

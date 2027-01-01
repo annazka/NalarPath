@@ -697,3 +697,49 @@ summary {
     transition: none !important;
   }
 }
+.school fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.school label {
+  display: block;
+  margin: 15px 0;
+}
+.school input,
+.school select,
+.school textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #aac4b8;
+  border-radius: 10px;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.school .row input,
+.school .row select {
+  flex: 1;
+  min-width: 125px;
+}
+.school .proof {
+  overflow-wrap: anywhere;
+}
+.school h2 {
+  margin-top: 28px;
+}
+@media (max-width: 900px) {
+  .top {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
