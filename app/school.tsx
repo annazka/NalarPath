@@ -86,7 +86,13 @@ export default function School({ t }: { t: T }) {
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {!data ? (
-          <p>{t("Memuat…", "Loading…")}</p>
+          error ? (
+            <button onClick={() => run("list")}>
+              {t("Coba lagi", "Retry")}
+            </button>
+          ) : (
+            <p>{t("Memuat…", "Loading…")}</p>
+          )
         ) : !user ? (
           <form onSubmit={submit("login")}>
             <h2>{t("Ruang belajar", "Study room")}</h2>

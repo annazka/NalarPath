@@ -13,7 +13,7 @@ Buka /id/school/ atau /en/school/. Daftar sebagai guru untuk membuat kelas, lalu
 
 Unggah PDF berbasis teks, DOCX, TXT hingga 3 MB atau tempel teks. Sistem memilih istilah dari kalimat untuk membuat hingga 10 soal isian. Periksa kunci sebelum menyimpan. Sistem menyimpan soal, kunci dan kutipan sumber, lalu membuang berkas asli. PDF hasil pindai membutuhkan OCR eksternal.
 
-SQLite menyimpan data di data/school.db. Untuk hosting gunakan server Node dengan volume persisten dan atur NALAR_DATA_DIR ke direktori volume. Nama pengguna dan kata sandi berlaku untuk akun lokal. Peran dipilih saat mendaftar.
+Di Vercel, hubungkan Neon ke proyek dan gunakan DATABASE_URL atau POSTGRES_URL untuk koneksi PostgreSQL. Backend membuat skema nalarpath saat koneksi pertama. Untuk pengembangan lokal tanpa URL, SQLite menyimpan data di data/school.db. Data SQLite terpisah dari database produksi. Nama pengguna dan kata sandi berlaku untuk akun lokal. Peran dipilih saat mendaftar.
 
 ## Demonstrasi
 

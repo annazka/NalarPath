@@ -328,6 +328,7 @@ export default function Lab() {
   const people = [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3];
   const ex = cases[view === "guru" ? people[person] : person % 2];
   const ep = diagnose(1, ex);
+  const [discount, setDiscount] = useState(20);
   const launch = t("Mulai latihan", "Start practice");
   return (
     <>
@@ -385,30 +386,65 @@ export default function Lab() {
           <School t={t} />
         ) : !view ? (
           <>
-            <section className="hero">
-              <div className="copy">
-                <span className="badge">
-                  <Sparkles />
-                  {t("Latihan pilihan", "Featured practice")}
-                </span>
-                <h1>{all[1].name}</h1>
+            <section className="intro">
+              <div>
+                <b className="kicker">
+                  <Sparkles />{" "}
+                  {t(
+                    "Matematika interaktif · SD hingga SMA",
+                    "Interactive math · Grades 4–12",
+                  )}
+                </b>
+                <h1>
+                  {t("Pahami matematika", "Understand math")}{" "}
+                  <em>{t("langkah demi langkah.", "step by step.")}</em>
+                </h1>
                 <p>
                   {t(
-                    "Dua diskon, satu harga akhir. Telusuri cara berpikirmu dan temukan langkah yang perlu diperbaiki.",
-                    "Two discounts, one final price. Explore how you think and find the step that needs a closer look.",
+                    "Tunjukkan caramu menjawab. NalarPath membantumu menemukan langkah yang keliru, mencoba penjelasan visual, lalu menguji pemahaman dengan soal baru.",
+                    "Show your reasoning. Find the step that needs attention, explore a visual explanation, then try a fresh problem.",
                   )}
                 </p>
                 <div className="row">
-                  <button className="primary" onClick={() => start(1)}>
-                    {attempt && i === 1 ? t("Lanjutkan", "Resume") : launch}
+                  <button
+                    className="primary"
+                    onClick={() => start(attempt ? i : 1)}
+                  >
+                    {attempt ? t("Lanjutkan", "Resume") : launch}
                     <ArrowRight />
                   </button>
-                  <span className="time">
-                    <Clock3 />3 {t("menit", "min")}
-                  </span>
+                  <button onClick={() => nav("demo")}>
+                    <GitCompare />
+                    {t("Lihat demo", "View demo")}
+                  </button>
                 </div>
               </div>
-              <img alt="" src="/bag.svg" />
+              <div className="playbox">
+                <img src="/bag.svg" alt="" />
+                <div className="pricebox">
+                  <label htmlFor="discount">
+                    {t("Diskon tas", "Bag discount")}{" "}
+                    <strong>{discount}%</strong>
+                  </label>
+                  <input
+                    id="discount"
+                    type="range"
+                    value={discount}
+                    max={80}
+                    step={5}
+                    onChange={(e) => setDiscount(+e.target.value)}
+                  />
+                  <div className="between">
+                    <s>Rp200.000</s>
+                    <output>
+                      Rp
+                      {(2000 * (100 - discount)).toLocaleString(
+                        en ? "en-US" : "id-ID",
+                      )}
+                    </output>
+                  </div>
+                </div>
+              </div>
             </section>
             <div className="heading">
               <h2>{t("Jelajahi materi", "Explore topics")}</h2>
@@ -443,6 +479,71 @@ export default function Lab() {
                 </button>
               ))}
             </div>
+            <section className="invite">
+              <div>
+                <h2>
+                  {t(
+                    "Ubah materi kelas jadi latihan",
+                    "Turn class notes into practice",
+                  )}
+                </h2>
+                <p>
+                  {t(
+                    "Unggah PDF, DOCX, atau TXT. Periksa soal isian, bagikan ke kelas, dan lihat jawaban setiap siswa.",
+                    "Upload a PDF, DOCX or TXT. Review questions, assign them to a class and see each student's answers.",
+                  )}
+                </p>
+              </div>
+              <button onClick={() => nav("school")}>
+                {t("Masuk ke kelas", "Open classroom")}
+                <ArrowUpRight />
+              </button>
+            </section>
+            <section className="faq">
+              <h2>{t("Pertanyaan umum", "Common questions")}</h2>
+              <details>
+                <summary>
+                  {t(
+                    "Bisa belajar tanpa akun?",
+                    "Can I practice without an account?",
+                  )}
+                </summary>
+                <p>
+                  {t(
+                    "Ya. Pilih materi di atas. Progres latihan mandiri tersimpan selama tab ini terbuka.",
+                    "Yes. Choose a topic above. Your progress stays in this tab.",
+                  )}
+                </p>
+              </details>
+              <details>
+                <summary>
+                  {t(
+                    "Bagaimana cara bergabung ke kelas?",
+                    "How do I join a class?",
+                  )}
+                </summary>
+                <p>
+                  {t(
+                    "Pilih Kelas, buat akun pelajar, kemudian masukkan kode dari guru.",
+                    "Open Classes, create a student account and enter your teacher’s code.",
+                  )}
+                </p>
+              </details>
+              <details>
+                <summary>
+                  {t(
+                    "Bagaimana guru melihat hasil siswa?",
+                    "How do teachers see results?",
+                  )}
+                </summary>
+                <p>
+                  {t(
+                    "Buka tugas di menu Kelas untuk melihat hasil siswa. Ruang guru menyediakan contoh laporan dengan data simulasi.",
+                    "Open an assignment in Classes to view results. Teachers shows an example dashboard with simulated data.",
+                  )}
+                </p>
+              </details>
+            </section>
           </>
         ) : on ? (
           <section className="panel">

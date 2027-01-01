@@ -51,7 +51,7 @@ for (const [i, first, method, base, calc, title, check, last] of [
     await expect(p.locator("h2")).toContainText("alasanmu tepat");
     p.on("dialog", (d) => d.accept());
     await p.getByLabel("Hapus sesi").click();
-    await expect(p.locator(".hero")).toBeVisible();
+    await expect(p.locator(".intro")).toBeVisible();
   });
 test("English compare and teacher filters", async ({ page: p }) => {
   await p.goto("/en/demo/");

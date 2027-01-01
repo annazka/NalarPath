@@ -743,3 +743,118 @@ summary {
     flex-wrap: wrap;
   }
 }
+.intro {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 5%;
+  align-items: center;
+  padding: 18px 0 32px;
+}
+.intro h1 {
+  font-size: clamp(42px, 4.8vw, 68px);
+  letter-spacing: -0.055em;
+  line-height: 1.09;
+}
+.intro em {
+  font-style: normal;
+  color: #08785c;
+}
+.intro p {
+  font-size: 17px;
+  max-width: 490px;
+  margin: 20px 0 26px;
+}
+.playbox {
+  border-radius: 36px;
+  padding: 0 9% 30px;
+  background:
+    radial-gradient(#09806224 1px, transparent 1.5px) 0 0 /18px 18px,
+    linear-gradient(140deg, #e1faed, #acebd6);
+  overflow: hidden;
+}
+.playbox img {
+  display: block;
+  width: 100%;
+  height: 275px;
+}
+.pricebox {
+  padding: 16px 24px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 20px #00695518;
+}
+.pricebox label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 750;
+}
+.pricebox input {
+  width: 100%;
+  margin: 12px 0;
+}
+.pricebox output {
+  color: #006955;
+  font-size: 22px;
+  font-weight: 800;
+}
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  background: #103d35;
+  padding: 44px;
+  border-radius: 24px;
+  color: white;
+  margin: 56px 0;
+}
+.invite p {
+  max-width: 610px;
+  color: #d8f1eb;
+  margin-bottom: 0;
+}
+.invite button {
+  background: #cef7df;
+  flex: none;
+  color: #103d35;
+}
+.faq {
+  max-width: 780px;
+  margin: auto;
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+@media (max-width: 760px) {
+  .intro {
+    display: block;
+    padding-bottom: 0;
+  }
+  .intro h1 {
+    font-size: clamp(35px, 9.7vw, 50px);
+  }
+  .intro p {
+    font-size: 15px;
+  }
+  .playbox {
+    margin-top: 24px;
+    padding: 0 6% 18px;
+  }
+  .playbox img {
+    height: 170px;
+  }
+  .invite {
+    display: block;
+    padding: 24px;
+  }
+  .invite button {
+    margin-top: 20px;
+  }
+  .intro .row {
+    gap: 0;
+  }
+  .intro button {
+    padding: 10px;
+  }
+}
