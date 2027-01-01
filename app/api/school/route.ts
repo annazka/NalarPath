@@ -6,7 +6,7 @@ import {
 } from "node:crypto";
 
 import { NextRequest, NextResponse } from "next/server";
-import { PDFParse } from "pdf-parse";
+
 import mammoth from "mammoth";
 export const runtime = "nodejs";
 const random = (n = 32) => randomBytes(n).toString("hex");
@@ -22,11 +22,19 @@ async function extract(file: File) {
   if (/\.docx$/i.test(file.name))
     return (await mammoth.extractRawText({ buffer: buf })).value;
   requireValid(/\.pdf$/i.test(file.name), "Gunakan PDF, DOCX atau TXT");
-  const pdf = new PDFParse({ data: buf });
+  const { getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(new Uint8Array(buf));
   try {
-    return (await pdf.getText({ first: 40 })).text;
+    const pages: string[] = [];
+    for (let i = 1; i <= Math.min(40, pdf.numPages); i++) {
+      const content = await (await pdf.getPage(i)).getTextContent();
+      pages.push(
+        content.items.map((item) => ("str" in item ? item.str : "")).join(" "),
+      );
+    }
+    return pages.join("\n");
   } finally {
-    await pdf.destroy();
+    await pdf.cleanup();
   }
 }
 function generate(raw: string) {
@@ -260,3 +268,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
