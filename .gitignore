@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+test-results
+*.tsbuildinfo
+
+.env*
+next-env.d.ts
+NalarPath-web.zip
+playwright-report/
+.vercel/

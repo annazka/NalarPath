@@ -1,0 +1,912 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NalarPath · PRD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f9f5;color:#142d30;font:16px/1.65 system-ui}main{margin:auto;max-width:990px;padding:4vw}h1{font-size:clamp(44px,8vw,88px);letter-spacing:-.06em;margin:0;line-height:1.2}h2{border-top:2px solid #006653;padding-top:22px;margin-top:56px;font-size:clamp(23px,4vw,32px);line-height:1.2}h3{margin-top:30px}a{color:#006653;text-underline-offset:3px}nav,section{padding:24px;border-radius:18px;background:#d5f5e7;margin:26px 0}nav ul{padding:0;list-style:none;columns:2}li{margin-bottom:8px;break-inside:avoid}.scroll,pre{overflow:auto}table{border-collapse:collapse;background:white;width:100%;min-width:590px;font-size:15px}th,td{text-align:left;padding:12px;vertical-align:top;border-bottom:1px solid #d6e1dd}th,pre{background:#142d30;color:white}pre{padding:18px;border-radius:14px;line-height:1.35}button{min-height:46px;border:1px solid #006653;border-radius:12px;padding:10px 16px;color:#006653;background:white;font:inherit;cursor:pointer;margin:3px}button[aria-pressed=true],.bar{background:#006653;color:white}.bar{display:flex;height:24px;margin:5px 0 14px}.bar i{flex:1;border-right:2px solid white}.bar i:first-child{background:#854600}input{display:block;width:100%;accent-color:#006653;margin:18px 0}small{letter-spacing:.1em;font-weight:bold}section h3{margin:8px 0} @media(max-width:640px){nav ul{columns:1}nav,section{padding:16px}}@media print{nav,section{display:none}body{font-size:10pt}table{min-width:0;font-size:9pt}tr,pre{break-inside:avoid}h2,h3{break-after:avoid}pre{font-size:8pt;white-space:pre-wrap;color:black}main{padding:0}}
+</style><main><h1 id="nalarpath">NalarPath</h1>
+<p><strong>Product Requirements Document · v1.0 · 1 Januari 2027</strong><br />
+VentureForge / Everyday Life and Learning · Status usulan siap implementasi · Pemilik produk dan penanggung jawab teknis belum ditetapkan.</p>
+<p><strong>Dua siswa menjawab Rp140.000. Yang satu menjumlahkan diskon. Yang lain salah menghitung 10% dari Rp160.000. Bagaimana guru tahu latihan mana yang perlu diberikan?</strong></p>
+<p>NalarPath meminta siswa menunjukkan caranya, menguji dugaan kesalahan dengan pertanyaan singkat, lalu memberi latihan visual dan soal baru. Keberhasilan satu sesi terlihat ketika siswa bisa menjelaskan langkah yang berubah dan menyelesaikan soal setara tanpa bantuan.</p>
+<nav><b>Daftar isi</b><div class="toc">
+<ul>
+<li><a href="#01-keputusan-produk">01 · Keputusan produk</a></li>
+<li><a href="#02-bukti-dan-pertanyaan-riset">02 · Bukti dan pertanyaan riset</a></li>
+<li><a href="#03-prioritas-dan-kriteria-penerimaan">03 · Prioritas dan kriteria penerimaan</a></li>
+<li><a href="#04-user-flow-dan-navigasi">04 · User flow dan navigasi</a></li>
+<li><a href="#05-mesin-diagnosis-dan-konten">05 · Mesin diagnosis dan konten</a></li>
+<li><a href="#06-desain-uiux">06 · Desain UI/UX</a></li>
+<li><a href="#07-tech-stack-dan-kontrak-implementasi">07 · Tech stack dan kontrak implementasi</a></li>
+<li><a href="#08-validasi-dan-metrik">08 · Validasi dan metrik</a></li>
+<li><a href="#09-model-bisnis-dan-distribusi">09 · Model bisnis dan distribusi</a></li>
+<li><a href="#10-qa-risiko-dan-keputusan-rilis">10 · QA, risiko dan keputusan rilis</a></li>
+<li><a href="#11-strategi-penjurian-dan-pengiriman">11 · Strategi penjurian dan pengiriman</a></li>
+</ul>
+</div>
+</nav><h2 id="01-keputusan-produk">01 · Keputusan produk</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Keputusan</th>
+<th>Spesifikasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pengguna pertama</td>
+<td>Siswa kelas VII–IX yang bisa menghitung persentase sederhana tetapi perlu bantuan menerapkan konsep dalam soal cerita</td>
+</tr>
+<tr>
+<td>Pengguna kedua</td>
+<td>Guru matematika dan tutor yang menentukan materi remedial</td>
+</tr>
+<tr>
+<td>Pembeli awal</td>
+<td>Pemilik bimbel kecil atau guru privat. Kesediaan membayar masih harus diuji</td>
+</tr>
+<tr>
+<td>Skenario utama</td>
+<td>Diskon bertingkat, dari soal mandiri hingga pengujian ulang dalam target 3 menit</td>
+</tr>
+<tr>
+<td>Cakupan jenjang</td>
+<td>SMP menjadi syarat rilis. Pecahan SD dan peluang SMA masuk setelah alur SMP lolos uji</td>
+</tr>
+<tr>
+<td>Akses</td>
+<td>Web responsif, tanpa akun, bahasa Indonesia dan Inggris, tautan juri langsung membuka demo Inggris</td>
+</tr>
+<tr>
+<td>Batas klaim</td>
+<td>Dugaan kesulitan pada satu soal. Belum ada bukti peningkatan nilai sekolah, retensi, atau akurasi diagnosis kelas</td>
+</tr>
+<tr>
+<td>Tenggat</td>
+<td>4 Januari 2027 pukul 08.00 WIB. Target kirim 3 Januari pukul 22.00 WIB, sisakan 10 jam cadangan</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Kalimat pitch</strong> — NalarPath helps Indonesian students trace a wrong math answer back to a specific step, practice that step visually, and try a new problem on their own.</p>
+<h3 id="kebutuhan-dan-batasan">Kebutuhan dan batasan</h3>
+<ul>
+<li>Siswa ingin tahu langkah mana yang harus diperiksa tanpa dipermalukan atau dibanjiri pembahasan.</li>
+<li>Guru ingin melihat bukti di balik rekomendasi agar bisa menyetujui atau mengoreksinya.</li>
+<li>Juri perlu mengalami perbedaan antara dua cara berpikir dalam 60–90 detik, tanpa menyiapkan data atau kunci API.</li>
+<li>Produk tidak menilai kemampuan membaca klinis, memberi peringkat kecerdasan, mengerjakan PR bebas, atau menentukan nilai rapor.</li>
+</ul>
+<h2 id="02-bukti-dan-pertanyaan-riset">02 · Bukti dan pertanyaan riset</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bukti</th>
+<th>Implikasi desain</th>
+<th>Batas interpretasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.kemendikdasmen.go.id/siaran-pers/15444-hasil-tka-2026-resmi-dirilis-kemendikdasmen-dorong-evaluasi-pembelajaran-yang-lebih-presisi">Kemendikdasmen, Mei 2026</a> melaporkan rerata matematika SD 43,41 dan SMP 40,34. Kementerian menyoroti penalaran dan pemecahan masalah</td>
+<td>Gunakan situasi sehari-hari dan periksa proses</td>
+<td>Nilai skala 0–100 bukan persentase siswa gagal</td>
+</tr>
+<tr>
+<td><a href="https://www.detik.com/edu/sekolah/d-8275062/nilai-rerata-tka-matematika-sma-jeblok-hanya-36-dari-100">DetikEdu, TKA SMA/sederajat 2025</a> melaporkan rerata 36,10</td>
+<td>Siapkan perluasan SMA</td>
+<td>Instrumen berbeda. Tidak menunjukkan penurunan longitudinal</td>
+</tr>
+<tr>
+<td><a href="https://www.ojs.fkip.ummetro.ac.id/index.php/matematika/article/view/6893">Studi kelas V di Sragen</a> menemukan kesalahan konsep dan hitung</td>
+<td>Pisahkan latihan memahami konsep dari latihan hitung</td>
+<td>Temuan lokal</td>
+</tr>
+<tr>
+<td><a href="https://journal.uinsgd.ac.id/index.php/analisa/article/view/8391">Studi Newman pada 37 siswa kelas VII</a> membedakan pemahaman, transformasi, proses, dan jawaban akhir</td>
+<td>Gunakan pertanyaan pembeda dan tunjukkan alasan rekomendasi</td>
+<td>Adaptasi digital ini belum tervalidasi sebagai instrumen Newman</td>
+</tr>
+<tr>
+<td><a href="https://pusmendik.kemendikdasmen.go.id/tka/kerangka/smp/">Kerangka TKA SMP</a> mencakup penerapan matematika dalam pemecahan masalah</td>
+<td>Soal akhir harus berganti konteks atau angka</td>
+<td>Soal buatan tim tidak mewakili soal resmi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Hipotesis penentu</strong> — Siswa yang memberi jawaban akhir sama dapat membutuhkan bantuan berbeda. Pertanyaan pembeda singkat cukup informatif bagi guru untuk memilih latihan. Uji kedua dugaan ini sebelum menyatakan manfaat.</p>
+<p><strong>Alternatif pengguna</strong> — Minta siswa memperagakan cara terakhir mereka mengatasi soal sulit, misalnya membaca pembahasan, bertanya pada tutor, memakai chatbot atau latihan bank soal. Bandingkan waktu menemukan langkah bermasalah, kebutuhan bantuan, dan hasil soal baru. Hindari klaim bahwa produk lain tidak memiliki diagnosis adaptif.</p>
+<h2 id="03-prioritas-dan-kriteria-penerimaan">03 · Prioritas dan kriteria penerimaan</h2>
+<p>P0 wajib lolos sebelum pengiriman. P1 hanya dikerjakan jika P0 stabil. P2 adalah roadmap. Jangan tampilkan tombol menuju fitur yang belum tersedia.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Fitur</th>
+<th>Syarat diterima</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0-01</td>
+<td>Beranda dan akses juri</td>
+<td>Satu ketukan membuka soal. Pilihan bahasa tetap tersimpan saat berpindah layar. Mode contoh dibedakan dari latihan mandiri</td>
+</tr>
+<tr>
+<td>P0-02</td>
+<td>Jawaban awal</td>
+<td>Terima 140000, 140.000, Rp140.000 atau 140,000 sesuai format yang didukung. Tolak bilangan negatif, desimal ambigu dan kosong. Tampilkan pratinjau nominal sebelum kirim</td>
+</tr>
+<tr>
+<td>P0-03</td>
+<td>Cara berpikir</td>
+<td>Siswa memilih langkah, termasuk “Saya belum tahu” dan “Cara lain”. Pilihan tidak membocorkan kunci sebelum jawaban awal dikunci</td>
+</tr>
+<tr>
+<td>P0-04</td>
+<td>Pertanyaan pembeda</td>
+<td>Maksimal tiga pertanyaan singkat. Bukti bertentangan menghasilkan status belum cukup bukti</td>
+</tr>
+<tr>
+<td>P0-05</td>
+<td>Peta penalaran</td>
+<td>Tampilkan tahap, status teks, respons pemicu dan satu rekomendasi. Bedakan belum diuji dari perlu latihan</td>
+</tr>
+<tr>
+<td>P0-06</td>
+<td>Latihan visual</td>
+<td>Dua jalur nyata untuk dasar persentase dan perhitungan. Setiap kontrol mengubah model dan angka secara konsisten</td>
+</tr>
+<tr>
+<td>P0-07</td>
+<td>Soal transfer</td>
+<td>Soal baru tanpa petunjuk. Kunci percobaan pertama dan alasan sebelum pembahasan. Pengulangan tidak menimpa hasil awal</td>
+</tr>
+<tr>
+<td>P0-08</td>
+<td>Ringkasan</td>
+<td>Tampilkan jawaban awal, alasan, respons baru, serta langkah lanjut tanpa skor kemampuan palsu</td>
+</tr>
+<tr>
+<td>P0-09</td>
+<td>Dua contoh juri</td>
+<td>Kedua profil simulasi menjawab Rp140.000, menempuh cabang berbeda, dan dapat diulang. Tidak masuk statistik pengguna</td>
+</tr>
+<tr>
+<td>P0-10</td>
+<td>Ketahanan sesi</td>
+<td>Refresh memulihkan langkah terakhir pada tab yang sama. Hapus sesi menghilangkan semua respons setelah konfirmasi</td>
+</tr>
+<tr>
+<td>P0-11</td>
+<td>Lokalisasi dan aksesibilitas</td>
+<td>Seluruh jalur inti tersedia ID dan EN, bisa menggunakan keyboard, layar 360 px, serta pembesaran teks</td>
+</tr>
+<tr>
+<td>P1-01</td>
+<td>Modul SD dan SMA</td>
+<td>Tiap modul wajib memiliki soal mandiri, dua pemeriksaan, visual, soal transfer, kunci dan tinjauan materi</td>
+</tr>
+<tr>
+<td>P1-02</td>
+<td>Dasbor guru contoh</td>
+<td>Data sintetis terpisah, dapat disaring berdasarkan tahap dan dibuka sampai bukti anonim. Label simulasi selalu terlihat</td>
+</tr>
+<tr>
+<td>P1-03</td>
+<td>Keyakinan siswa</td>
+<td>Tiga pilihan opsional sebelum umpan balik. Bandingkan dengan hasil per soal tanpa memengaruhi diagnosis</td>
+</tr>
+<tr>
+<td>P2-01</td>
+<td>Kelas dan akun guru</td>
+<td>Guru membuat kelas dan membagikan kode, siswa memakai alias acak, guru memeriksa atau mengoreksi hasil dan memberi latihan</td>
+</tr>
+<tr>
+<td>P2-02</td>
+<td>Pengulangan terjadwal</td>
+<td>Soal paralel hari ke-7, laporan retensi terpisah, pengingat atas persetujuan</td>
+</tr>
+<tr>
+<td>P2-03</td>
+<td>Keluarga dan pembayaran</td>
+<td>Akses wali terverifikasi, paket institusi, persetujuan dan penghapusan data sebelum penyimpanan terpusat</td>
+</tr>
+<tr>
+<td>P2-04</td>
+<td>Penjelasan AI</td>
+<td>Hanya mengubah gaya bahasa pembahasan yang telah disetujui. Kunci dan klasifikasi tetap deterministik. Gunakan teks kurasi jika gagal</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="04-user-flow-dan-navigasi">04 · User flow dan navigasi</h2>
+<h3 id="siswa-mandiri">Siswa mandiri</h3>
+<ol>
+<li>Buka /id → pilih “Coba soal diskon” → baca tujuan dan estimasi waktu.</li>
+<li>Baca soal → masukkan nominal → cek pratinjau → kirim. Sistem menyimpan percobaan pertama.</li>
+<li>Pilih cara yang dipakai → jawab pertanyaan pembeda. Jika benar dengan alasan kuat, lanjut langsung ke tantangan baru. Jika ragu, tawarkan bantuan.</li>
+<li>Buka peta → lihat bukti → pilih “Coba dengan gambar” atau “Cara saya berbeda”. Opsi kedua menghapus kepastian klasifikasi dan membuka contoh umum.</li>
+<li>Ubah model visual → jawab satu pemeriksaan singkat → lanjutkan ke soal baru. Jika masih salah, tampilkan contoh bertahap dan izinkan lanjut tanpa mengklaim berhasil.</li>
+<li>Kirim soal transfer dan alasan → lihat ringkasan → latihan lain atau hapus sesi. Jika kehabisan soal, beri opsi mengulang dengan label latihan ulang.</li>
+</ol>
+<h3 id="juri">Juri</h3>
+<p>/en/demo → pilih “Compare two learners” → lihat dua jawaban identik → buka bukti A dan B berdampingan → ubah diskon → coba soal baru → kembali ke perbandingan atau mulai mandiri. Gunakan mesin yang sama untuk contoh dan pengguna. Label “Illustrative examples” selalu tampil.</p>
+<h3 id="guru">Guru</h3>
+<p>Versi contoh P1 membuka /id/guru → pilih topik → filter tahap → buka bukti → lihat latihan yang disarankan. Contoh 12 sesi fiktif, 5 dasar persen, 3 hitung, 2 berhasil dan 2 belum jelas. Penyebut selalu terlihat. Jangan menggambarkannya sebagai kelas pengguna nyata.</p>
+<p>Versi P2 memerlukan autentikasi → buat kelas → bagikan kode kedaluwarsa → pilih topik → lihat ringkasan → tinjau respons → koreksi kategori dengan alasan → kirim latihan → bandingkan hasil. Kelas kosong menampilkan instruksi bergabung. Akses lintas kelas ditolak.</p>
+<h3 id="status-aplikasi">Status aplikasi</h3>
+<pre><code class="language-text">HOME → PROBLEM → METHOD → CHECK → MAP → PRACTICE → TRANSFER → REPORT
+                            │       └─────────────────↑
+                            └── bukti kurang → contoh umum → TRANSFER
+</code></pre>
+<p>Akses langsung ke langkah tanpa prasyarat mengembalikan pengguna ke langkah valid terakhir. Tombol kembali menampilkan jawaban terkunci sebagai bacaan. Berpindah bahasa, membuka bukti, dan memutar visualisasi tidak menggandakan percobaan.</p>
+<section><small>PROTOTIPE UI · DATA SIMULASI</small><h3>Dua jawaban Rp140.000</h3>
+<button id="a" aria-pressed="true">A · Dasar diskon</button> <button id="b" aria-pressed="false">B · Menghitung</button>
+<p id="note"></p><label>Diskon pertama <output id="pct"></output><input id="slider" type="range" min="0" max="50" step="5" value="20"></label>
+<div id="viz" aria-live="polite"></div><button id="reset">Atur ulang</button>
+<script>
+const el=id=>document.getElementById(id),rp=n=>'Rp'+n.toLocaleString('id-ID')
+let mode='a'
+function draw(){
+let d=+el('slider').value,s=200000-2000*d
+el('pct').value=d+'%'
+for(let k of ['a','b'])el(k).setAttribute('aria-pressed',String(mode===k))
+el('note').textContent=mode==='a'?'A menjumlahkan 20% dan 10%. Geser diskon pertama dan perhatikan dasar untuk diskon kedua.':'B mengira 10% dari Rp160.000 adalah Rp20.000. Bagi harga setelah diskon pertama menjadi sepuluh bagian.'
+el('viz').innerHTML=[['Harga awal',200000],['Setelah diskon pertama',s],['Setelah diskon kedua 10%',s*9/10]].map(([t,n],i)=>'<div>'+t+' · <b>'+rp(n)+'</b><div class="bar" style="width:'+n/2000+'%">'+(mode==='b'&&i===1?'<i></i>'.repeat(10):'')+'</div></div>').join('')+'<p>'+(mode==='a'?'Dasar kedua '+rp(s)+' × 10%':'Satu bagian '+rp(s)+' ÷ 10')+' = <b>'+rp(s/10)+'</b></p>'}
+el('slider').oninput=draw
+for(let k of ['a','b'])el(k).onclick=()=>{mode=k;draw()}
+el('reset').onclick=()=>{el('slider').value=20;draw()}
+draw()
+</script></section><h2 id="05-mesin-diagnosis-dan-konten">05 · Mesin diagnosis dan konten</h2>
+<h3 id="skenario-utama-yang-dapat-direproduksi">Skenario utama yang dapat direproduksi</h3>
+<p>Tas Rp200.000 didiskon 20%, lalu 10% dari harga sesudah diskon pertama. Harga antara Rp160.000. Potongan kedua Rp16.000. Harga akhir Rp144.000. Diskon efektif 28%.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Respons yang diamati</th>
+<th>Pertanyaan pembeda</th>
+<th>Keputusan dan latihan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A menjawab Rp140.000 dengan menjumlahkan 20% dan 10%</td>
+<td>Memilih Rp200.000 sebagai dasar kedua, tetapi mampu menghitung 10% dari Rp160.000</td>
+<td>Fokus pada perubahan dasar persentase. Perlihatkan batang menyusut dua kali</td>
+</tr>
+<tr>
+<td>B menjawab Rp140.000 dengan mengurangi Rp20.000 dari Rp160.000</td>
+<td>Memilih dasar Rp160.000, tetapi menyatakan 10% darinya Rp20.000</td>
+<td>Fokus pada perhitungan sepersepuluh. Bagi Rp160.000 menjadi 10 segmen</td>
+</tr>
+<tr>
+<td>C menjawab Rp144.000 dengan model 0,8 × 0,9 dan dasar benar</td>
+<td>Mengapa faktor kedua 0,9? Siswa memilih sisa 90%</td>
+<td>Langsung ke transfer. Tawarkan visual opsional</td>
+</tr>
+<tr>
+<td>D menjawab benar karena menebak atau alasan keliru</td>
+<td>Periksa dasar dan potongan kedua</td>
+<td>Tampilkan bukti per langkah. Hindari menyatakan penguasaan</td>
+</tr>
+<tr>
+<td>E menjawab Rp56.000</td>
+<td>Tanyakan yang diminta dan arti Rp56.000</td>
+<td>Jika siswa menghitung total potongan dengan benar, fokus pada interpretasi harga akhir</td>
+</tr>
+<tr>
+<td>F memberi jawaban lain, kosong atau kontradiktif</td>
+<td>Periksa informasi harga, tujuan soal, dan satu langkah hitung</td>
+<td>Jika ambigu, tampilkan “Kami belum tahu langkah yang membuatmu ragu”. Beri contoh umum dan opsi minta bantuan guru</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Urutan aturan.</strong> Validasi masukan → periksa konsistensi metode dan jawaban → cari bukti yang saling mendukung → pilih langkah paling awal yang didukung → jika tidak cukup, gunakan jalur umum. Respons angka saja tidak menentukan kategori. Jika dua tahap bermasalah, tampilkan keduanya, latih yang pertama, lalu periksa kembali. Jangan paksa semua siswa melalui lima pertanyaan.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Adaptasi tahapan Newman</th>
+<th>Bukti yang dapat diamati</th>
+<th>Bantuan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mengenali informasi</td>
+<td>Memilih nominal dan urutan yang tertulis</td>
+<td>Sorot potongan teks. Jangan menyimpulkan gangguan membaca</td>
+</tr>
+<tr>
+<td>Memahami tujuan</td>
+<td>Membedakan harga akhir dan total potongan</td>
+<td>Pasangkan pertanyaan dengan benda dan jumlah yang dicari</td>
+</tr>
+<tr>
+<td>Membuat model</td>
+<td>Memilih dasar atau rumus</td>
+<td>Bandingkan dua batang berurutan dengan model satu potongan</td>
+</tr>
+<tr>
+<td>Menghitung</td>
+<td>Menentukan hasil operasi setelah model benar</td>
+<td>Sepuluh segmen, nilai per segmen dan persamaan</td>
+</tr>
+<tr>
+<td>Menyatakan jawaban</td>
+<td>Menghubungkan nilai dengan makna dan satuan</td>
+<td>Lengkapi kalimat “Yang harus dibayar adalah …”</td>
+</tr>
+</tbody>
+</table></div>
+<p>Status per tahap hanya “Didukung jawaban”, “Perlu diperiksa”, “Belum diuji” atau “Bukti berbeda”. Setiap status menyimpan ID bukti. Jika pengguna membantah, jangan terus menyajikan dugaan awal sebagai fakta.</p>
+<h3 id="latihan-dan-kunci">Latihan dan kunci</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Jenjang</th>
+<th>Soal masuk</th>
+<th>Pemeriksaan dan interaksi</th>
+<th>Transfer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMP utama</td>
+<td>Tas 200.000, diskon 20% lalu 10%</td>
+<td>Tentukan dasar dan 10% dari 160.000. Slider membandingkan potongan bertahap dan sekaligus</td>
+<td>Sepatu 300.000, 30% lalu 20% → 168.000. Dasar kedua 210.000</td>
+</tr>
+<tr>
+<td>SMP alternatif</td>
+<td>Buku 100.000, 10% lalu 20% → 72.000</td>
+<td>Periksa dasar 90.000 dan potongan 18.000</td>
+<td>Kursi 400.000, 25% lalu 10% → 270.000. Dasar kedua 300.000</td>
+</tr>
+<tr>
+<td>SD</td>
+<td>3/4 dari 12 jeruk → 9</td>
+<td>Berapa kelompok sama besar? Berapa isi tiap kelompok? Bentuk 4 kelompok, lalu tandai 3</td>
+<td>2/3 dari 15 kelereng → 10. Setiap kelompok 5</td>
+</tr>
+<tr>
+<td>SMA</td>
+<td>Koin adil dilempar independen. Setelah 5 gambar, peluang angka berikutnya → 1/2</td>
+<td>Apakah lemparan saling memengaruhi? Berapa hasil setara pada lemparan berikut? Perlihatkan pohon peluang</td>
+<td>Dadu adil dilempar independen. Setelah 3 kali muncul enam, peluang enam berikutnya → 1/6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pada SD, pisahkan kesalahan pembagian kelompok dan banyaknya kelompok yang diambil. Pada SMA, pisahkan anggapan hasil lama mengubah peluang dan kesalahan menghitung ruang sampel. Hindari menilai peluang teoritis dari frekuensi simulasi pendek.</p>
+<p><strong>Spesifikasi visual SMP.</strong> Slider 0–50% dengan langkah 5%, nilai awal 20 dan 10. Dasar tetap 200.000. Hitung sisa pertama = harga × (100 − d1) / 100 dan akhir = sisa pertama × (100 − d2) / 100. Gunakan bilangan bulat rupiah. Batang selalu berskala terhadap harga awal. Sertakan tombol ±5, reset, label nominal dan kalimat alternatif. Uji 0+0 → 200.000, 50+50 → 50.000 dan 20+10 → 144.000.</p>
+<h2 id="06-desain-uiux">06 · Desain UI/UX</h2>
+<p><strong>Arah visual</strong> — buku latihan interaktif dengan ruang kosong luas, satu pertanyaan per layar dan ilustrasi yang menjelaskan matematika. Gunakan bahasa yang mengajak memeriksa langkah. Hindari emoji evaluatif, timer berjalan, papan peringkat, dan efek merah ketika salah.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Nilai dan fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warna</td>
+<td>Kertas #F8F9F5, permukaan #FFFFFF, tinta #142D30, primer #006653, aksen #D5F5E7, perhatian #854600 di atas #FFF2D6, garis #D6E1DD</td>
+</tr>
+<tr>
+<td>Tipografi</td>
+<td>Plus Jakarta Sans lokal atau system-ui. Judul desktop 44/52, ponsel 30/38, soal 22/32, isi 16/26, angka tabular 28/36</td>
+</tr>
+<tr>
+<td>Tata letak</td>
+<td>Maksimal 1120 px, lebar baca 680 px. Desktop 12 kolom, jarak 24 px. Ponsel satu kolom, margin 16 px. Grid 8 px, radius panel 16 px</td>
+</tr>
+<tr>
+<td>Kontrol</td>
+<td>Tombol utama hijau tua, teks putih, tinggi 48 px. Pilihan radio seluruh baris dapat diklik. Fokus terlihat 3 px dengan jarak 3 px</td>
+</tr>
+<tr>
+<td>Gerak</td>
+<td>Perubahan batang 200 ms, tanpa gerak jika pengguna mengaktifkan reduced motion. Tidak ada informasi yang hanya terlihat saat hover</td>
+</tr>
+<tr>
+<td>Bahasa</td>
+<td>Gunakan “Mari periksa angka yang dipakai” dan “Coba soal baru”. Hindari “Kamu lemah di matematika”. Format Rp dan IDR tetap menggambarkan rupiah</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="spesifikasi-layar">Spesifikasi layar</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Layar</th>
+<th>Konten dan tindakan utama</th>
+<th>Kondisi khusus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S01 Beranda</td>
+<td>Logo jalur bercabang, ID/EN, judul “Temukan langkah yang membuatmu ragu”, contoh tas, tombol Coba soal</td>
+<td>Jika ada sesi, tampilkan Lanjutkan dan Mulai ulang</td>
+</tr>
+<tr>
+<td>S02 Soal</td>
+<td>Label topik, teks soal, kotak input numerik dengan awalan Rp, pratinjau nilai, Kirim jawaban</td>
+<td>Teks kesalahan tepat di bawah input. Sediakan “Belum tahu”</td>
+</tr>
+<tr>
+<td>S03 Pemeriksaan</td>
+<td>Soal tetap bisa dibaca, satu pertanyaan per layar, kartu pilihan, tombol Lanjut</td>
+<td>Tidak ada pilihan otomatis. Tampilkan langkah saat ini tanpa total palsu</td>
+</tr>
+<tr>
+<td>S04 Peta</td>
+<td>Satu temuan utama, lima baris tahap, panel “Mengapa?” dan CTA Coba dengan gambar</td>
+<td>Bukti kurang menghasilkan contoh netral</td>
+</tr>
+<tr>
+<td>S05 Visual</td>
+<td>Model batang atau segmen, nilai hidup, persamaan, reset, pertanyaan singkat</td>
+<td>Alternatif tabel teks. Hindari petunjuk untuk soal transfer</td>
+</tr>
+<tr>
+<td>S06 Transfer</td>
+<td>Konteks baru, input, pilihan alasan, Kirim</td>
+<td>Pembahasan baru muncul sesudah kedua respons terkunci</td>
+</tr>
+<tr>
+<td>S07 Ringkasan</td>
+<td>Dua kartu percobaan, apa yang berubah, rekomendasi dan hapus sesi</td>
+<td>Jika keduanya salah, sarankan satu langkah spesifik untuk dibahas bersama guru</td>
+</tr>
+<tr>
+<td>S08 Perbandingan</td>
+<td>Dua contoh, respons, cabang, tombol Coba sendiri</td>
+<td>Pada ponsel gunakan tab A/B dengan jawaban bersama tetap terlihat</td>
+</tr>
+<tr>
+<td>S09 Guru</td>
+<td>Ringkasan per tahap, filter, daftar alias, panel bukti</td>
+<td>Data contoh ditandai pada judul dan panel rincian</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="wireframe-desktop-s05">Wireframe desktop · S05</h3>
+<pre><code class="language-text"> NalarPath                         Latihan visual             ID / EN
+ ─────────────────────────────────────────────────────────────────────
+ Berapa harga setelah dua diskon?
+ ┌─────────────────────────────────────┐  ┌─────────────────────────┐
+ │ Harga awal               Rp200.000  │  │ Diskon pertama     20% │
+ │ ████████████████████                │  │ [−] ━━━●━━━━━━━ [+]    │
+ │ Sesudah diskon pertama   Rp160.000  │  │ Diskon kedua       10% │
+ │ ████████████████                    │  │ [−] ━●━━━━━━━━━ [+]    │
+ │ Harga akhir              Rp144.000  │  │ Atur ulang             │
+ │ ██████████████▍                     │  └─────────────────────────┘
+ └─────────────────────────────────────┘
+ Diskon kedua memakai Rp160.000. Jadi potongannya Rp16.000.
+                                               [ Coba soal baru → ]
+</code></pre>
+<h3 id="wireframe-ponsel-s04">Wireframe ponsel · S04</h3>
+<pre><code class="language-text"> NalarPath                   ID
+ Peta langkahmu
+ ──────────────────────────────
+ Angka dasar berubah setelah
+ diskon pertama.
+
+ ✓ Mengenali informasi
+ – Memahami tujuan   Belum diuji
+ ! Membuat model     Periksa
+ ✓ Menghitung
+ – Jawaban akhir     Belum diuji
+
+ [ Mengapa hasilnya begitu? ▾ ]
+   Kamu memakai Rp200.000 lagi.
+   Coba lihat harga setelah
+   potongan pertama.
+
+ [    Coba dengan gambar     ]
+       Cara saya berbeda
+</code></pre>
+<p>Pada ponsel, tempatkan CTA sesudah konten dan pastikan keyboard virtual tidak menutup input. Setelah navigasi, pindahkan fokus ke judul layar baru. Gunakan fieldset dan legend, aria-live untuk hasil setelah perubahan kontrol selesai, label teks pada semua ikon, serta kontras teks minimal 4,5:1. Uji layar 360, 390, 768 dan 1440 px, keyboard saja dan zoom 200%.</p>
+<h2 id="07-tech-stack-dan-kontrak-implementasi">07 · Tech stack dan kontrak implementasi</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>Pilihan</th>
+<th>Alasan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web</td>
+<td>Next.js App Router, TypeScript strict, ekspor statis</td>
+<td>Rute bahasa dan demo dapat dibuka langsung. Tidak perlu server untuk jalur inti</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>Tailwind CSS, komponen HTML semantik, SVG responsif</td>
+<td>Batang, segmen dan label dapat dikontrol tanpa library chart besar</td>
+</tr>
+<tr>
+<td>Konten</td>
+<td>JSON berversi, Zod saat build, kamus ID/EN</td>
+<td>Soal, kunci, bukti, feedback dan cabang dapat ditinjau terpisah</td>
+</tr>
+<tr>
+<td>State</td>
+<td>React useReducer, sessionStorage per tab, fallback memori</td>
+<td>Tidak membutuhkan akun siswa atau database pada demo</td>
+</tr>
+<tr>
+<td>Evaluasi</td>
+<td>Fungsi TypeScript murni, aturan eksplisit, aritmetika bilangan bulat</td>
+<td>Dapat diuji ulang dan tetap bekerja tanpa API AI</td>
+</tr>
+<tr>
+<td>QA</td>
+<td>Vitest, Testing Library, Playwright, axe-core</td>
+<td>Pisahkan uji logika, aksesibilitas, dan perjalanan pengguna</td>
+</tr>
+<tr>
+<td>Rilis</td>
+<td>Vercel preview dan produksi, berkas statis cadangan</td>
+<td>Gunakan URL produksi publik stabil tanpa proteksi login. Kunci versi dependensi di lockfile</td>
+</tr>
+<tr>
+<td>Setelah pilot</td>
+<td>Supabase PostgreSQL, Auth guru, Row Level Security</td>
+<td>Hanya jika fitur kelas memerlukan penyimpanan lintas perangkat</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Struktur kode yang diusulkan</strong></p>
+<pre><code class="language-text">app/[locale]/            beranda, latihan, demo dan guru
+content/modules/         smp-discount, sd-fractions, sma-probability
+content/messages/        id dan en
+domain/                  parseMoney, grade, diagnose, nextStep, summarize
+components/              QuestionCard, EvidenceMap, DiscountBars, TransferForm
+storage/                 sessionAdapter, schemaMigration
+tests/                   fixtures, unit, journeys, accessibility
+</code></pre>
+<p><strong>Kontrak data dan batas kepercayaan</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Entitas</th>
+<th>Atribut minimum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module</td>
+<td>id, version, gradeBand, conceptId, promptKey, answerSpec, probeIds, rules, visualId, transferIds</td>
+</tr>
+<tr>
+<td>Probe</td>
+<td>id, stage, questionKey, options, expectedOption, evidenceCode</td>
+</tr>
+<tr>
+<td>Attempt</td>
+<td>id acak, mode practice/demo/pilot, moduleVersion, locale, state, initialValue, methodId, answers, hintsUsed</td>
+</tr>
+<tr>
+<td>Finding</td>
+<td>stage, status, evidenceIds, ruleId, practiceId, disputed</td>
+</tr>
+<tr>
+<td>Transfer</td>
+<td>itemId, firstValue, reasonId, firstCorrect, reasonCorrect, assisted, retryCount</td>
+</tr>
+<tr>
+<td>Report</td>
+<td>attemptId, findings, transfer, nextActionKey, completedAt</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>parseMoney menormalisasi format ribuan yang valid. Hanya izinkan pemisah konsisten dan kelompok tiga digit. Tolak 14.00, 1e5 dan input melebihi batas soal. Nominal salah yang masuk akal tetap diterima sebagai jawaban.</li>
+<li>diagnose hanya membaca respons terkunci dan aturan modul. Urutkan berdasarkan prioritas aturan, simpan alasan, pastikan cabang konflik teruji. validateContent menggagalkan build jika kunci, terjemahan, rute, atau pertanyaan transfer hilang.</li>
+<li>nextStep mengabaikan pengiriman ganda. Simpan keadaan sesudah setiap transisi. Jika versi skema berubah atau data rusak, tawarkan mulai ulang. Jika penyimpanan ditolak, jelaskan progress hanya bertahan selama halaman terbuka.</li>
+<li>Tidak ada endpoint publik pada P0. Kunci tertanam di browser sehingga produk hanya untuk latihan mandiri. P2 memerlukan pemeriksaan hak akses di server, pembatasan percobaan kode kelas, dan pemisahan data per institusi.</li>
+<li>Target performa P0 pada koneksi seluler simulasi adalah LCP ≤2,5 detik, CLS ≤0,1, respons kontrol lokal ≤100 ms. Laporkan hasil pengukuran sebenarnya. Jangan menjanjikan akses offline penuh.</li>
+</ul>
+<h3 id="privasi-dan-keselamatan">Privasi dan keselamatan</h3>
+<p>Tanpa nama, email, nomor sekolah, unggahan dokumen, mikrofon, rekaman sesi atau pelacak pemasaran. Jangan masukkan jawaban ke URL maupun log. Gunakan aset lokal dan cek pengaturan log hosting. Hapus respons saat pengguna memilih reset. Beri tahu siswa yang berbagi perangkat untuk menutup tab atau menghapus sesi.</p>
+<p>Pilot dengan anak dilakukan melalui guru atau wali yang sesuai, menggunakan persetujuan yang relevan dan pilihan berhenti. Jangan menghubungi anak asing secara langsung. Jika anggota tim di bawah 18 tahun, minta izin wali sebelum menghubungi orang asing sesuai aturan kompetisi. Simpan catatan pilot anonim secara terbatas, pisahkan dari demo publik, hapus catatan mentah setelah 30 hari sebagai kebijakan pilot. Tinjau privasi dan ketentuan sekolah sebelum membuka akun anak atau analitik terpusat.</p>
+<h2 id="08-validasi-dan-metrik">08 · Validasi dan metrik</h2>
+<p><strong>Metrik utama</strong> adalah proporsi sesi dengan jawaban awal salah yang berakhir dengan jawaban dan alasan benar pada soal setara, tanpa bantuan pada percobaan transfer pertama. Penyebut mencakup seluruh sesi pilot valid yang awalnya salah, termasuk yang berhenti. Tampilkan juga jumlah yang selesai agar putus sesi terlihat. Jika penyebut nol, tulis “belum dapat dihitung”.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Ukuran</th>
+<th>Cara ukur</th>
+<th>Sasaran eksplorasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kelancaran</td>
+<td>Peserta menyelesaikan alur tanpa diarahkan moderator / seluruh peserta mulai</td>
+<td>≥80%</td>
+</tr>
+<tr>
+<td>Kesepakatan guru</td>
+<td>Kasus dengan kategori utama sama / seluruh kasus yang ditinjau, termasuk yang ambigu</td>
+<td>≥80% sebagai sinyal awal, laporkan jumlah kasus</td>
+</tr>
+<tr>
+<td>Transfer</td>
+<td>Rumus utama di atas, satu sesi pertama per peserta</td>
+<td>≥60% sebagai hipotesis, tidak dipakai sebagai klaim sebelum diuji</td>
+</tr>
+<tr>
+<td>Kejelasan</td>
+<td>Peserta mampu menjelaskan apa yang berubah setelah latihan</td>
+<td>Catat jawaban anonim dengan persetujuan</td>
+</tr>
+<tr>
+<td>Kemauan mencoba</td>
+<td>Tutor menjadwalkan sesi lanjutan / tutor diwawancarai</td>
+<td>Satu komitmen uji coba</td>
+</tr>
+<tr>
+<td>Retensi P2</td>
+<td>Peserta yang benar lagi pada soal paralel hari ke-7 / peserta diuji ulang</td>
+<td>Laporkan jumlah yang kembali</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="protokol-pilot-singkat">Protokol pilot singkat</h3>
+<ol>
+<li>Target 5–10 siswa SMP dan 1–2 guru atau tutor jika izin dan waktu tersedia. Bila akses terbatas, uji kegunaan dengan orang dewasa dan beri label jelas. Jangan menggantikan bukti belajar siswa dengan hasil orang dewasa.</li>
+<li>Tanyakan “Terakhir kali salah soal diskon, bagaimana kamu tahu langkah yang keliru?” Minta guru menunjukkan cara memilih remedial pada contoh anonim.</li>
+<li>Bagi urutan bentuk soal A dan B secara bergantian. Gunakan tingkat kesulitan sebanding dan periksa kesetaraan dengan guru. Siswa mengerjakan tanpa petunjuk, lalu menjelaskan cara yang digunakan.</li>
+<li>Guru memberi kategori independen sebelum melihat hasil aplikasi. Catat perbedaan. Siswa mencoba bantuan visual, kemudian soal transfer sendiri.</li>
+<li>Catat manual hanya kode anonim, bentuk soal, jawaban awal benar/salah, dugaan guru dan sistem, bantuan, selesai/tidak, transfer dan alasan. Mode simulasi, pengembang dan pengulangan tidak dihitung.</li>
+<li>Tampilkan jumlah dan penyebut, kondisi tes dan batas sampel. Jika hasil rendah, laporkan hambatan dan perubahan produk. Tanpa kelompok pembanding, perubahan langsung tidak membuktikan efek kausal atau retensi.</li>
+</ol>
+<p><strong>Template hasil untuk brief</strong> — Dari [N] peserta, [A] keliru di awal. [B] dari [A] menjawab soal baru dan memberi alasan dengan benar tanpa bantuan. Guru dan aplikasi sepakat pada [C] dari [D] kasus yang ditinjau. Hapus template jika belum ada pengujian.</p>
+<h2 id="09-model-bisnis-dan-distribusi">09 · Model bisnis dan distribusi</h2>
+<p><strong>Pilih pembeli awal yang bisa diuji.</strong> Tutor matematika kelompok kecil rutin meninjau jawaban murid. Tanyakan berapa menit mereka habiskan untuk menentukan latihan lanjutan dan apakah ringkasan bukti menghemat waktu. Uji kebutuhan sebelum membangun sistem sekolah.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Penawaran</th>
+<th>Hipotesis harga</th>
+<th>Nilai yang diuji</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Siswa gratis</td>
+<td>Rp0</td>
+<td>Tiga sesi per minggu setelah pilot. Demo kompetisi tanpa batas</td>
+</tr>
+<tr>
+<td>Tutor</td>
+<td>Rp99.000/bulan untuk satu kelas hingga 30 siswa</td>
+<td>Ringkasan langkah, bukti dan latihan kelompok</td>
+</tr>
+<tr>
+<td>Siswa Plus P2</td>
+<td>Rp29.000/bulan</td>
+<td>Latihan mandiri tambahan dan pengulangan</td>
+</tr>
+<tr>
+<td>Lembaga P2</td>
+<td>Mulai Rp499.000/bulan</td>
+<td>Beberapa kelas dan administrasi guru</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Simulasi unit ekonomi</strong> — Asumsi biaya variabel Rp15.000 per tutor per bulan dan biaya tetap Rp750.000 per bulan menghasilkan kontribusi Rp84.000 per tutor. Dibutuhkan 9 tutor berbayar untuk menutup biaya tersebut. Pada 10 tutor, pendapatan Rp990.000 dan sisa Rp90.000 sebelum gaji pendiri, pajak, akuisisi serta pengembangan konten. Jika biaya variabel naik ke Rp30.000, ambang menjadi 11 tutor. Semua angka adalah asumsi, belum merupakan tagihan atau penjualan.</p>
+<p><strong>Distribusi 100 siswa pertama</strong> — Melalui jaringan guru yang dikenal, demonstrasikan satu sesi kepada 10 tutor. Target 5 tutor bersedia menguji dengan 20 siswa per tutor. Ukur undangan, aktivasi, sesi selesai, kelas kembali minggu berikutnya dan minat membeli. Jika guru tidak memakai laporan untuk memilih latihan, prioritaskan revisi alur guru sebelum memperluas paket.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Periode</th>
+<th>Pekerjaan</th>
+<th>Keputusan berdasarkan bukti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bulan 1</td>
+<td>Tinjau bank soal dengan guru, uji 2 kelas, perbaiki cabang ambigu</td>
+<td>Tunda perluasan jika guru sering tidak sepakat</td>
+</tr>
+<tr>
+<td>Bulan 2</td>
+<td>Uji laporan guru dan soal hari ke-7, perluas ke 5 kelas, ukur waktu persiapan remedial</td>
+<td>Teruskan jika guru menggunakan hasil untuk memberi latihan</td>
+</tr>
+<tr>
+<td>Bulan 3</td>
+<td>Tawarkan pilot berbayar pada tutor, bandingkan harga dan biaya, pilih modul berikutnya</td>
+<td>Ukur pembelian dan penggunaan ulang. Prioritaskan modul berdasarkan kesulitan nyata</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-qa-risiko-dan-keputusan-rilis">10 · QA, risiko dan keputusan rilis</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Uji wajib</th>
+<th>Hasil yang diharapkan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A dan B dengan 140.000</td>
+<td>Bukti, kategori dan visual berbeda. Keduanya mencapai transfer</td>
+</tr>
+<tr>
+<td>Benar dengan alasan kuat / tebakan</td>
+<td>Tantangan langsung / pemeriksaan lanjutan</td>
+</tr>
+<tr>
+<td>56.000, respons kontradiktif dan “belum tahu”</td>
+<td>Jalur interpretasi atau bantuan umum tanpa label pasti</td>
+</tr>
+<tr>
+<td>Ubah bahasa saat latihan, refresh dan klik kirim dua kali</td>
+<td>Data konsisten, tidak ada duplikasi</td>
+</tr>
+<tr>
+<td>Angka format lokal, input kosong, karakter acak dan nominal nol</td>
+<td>Pratinjau atau pesan tindakan yang tepat. Nol tidak dianggap kosong</td>
+</tr>
+<tr>
+<td>Transfer benar dengan alasan salah</td>
+<td>Dicatat sebagai hasil parsial. Tidak masuk pembilang sukses</td>
+</tr>
+<tr>
+<td>Hapus sesi dan buka tautan langsung</td>
+<td>Tidak ada jawaban lama muncul. Rute kembali ke keadaan valid</td>
+</tr>
+<tr>
+<td>Mode demo vs pilot</td>
+<td>Contoh berlabel, data tidak tercampur</td>
+</tr>
+<tr>
+<td>Ponsel, desktop, keyboard, zoom, tanpa penyimpanan</td>
+<td>Langkah inti selesai, tombol dan angka terbaca</td>
+</tr>
+<tr>
+<td>Produksi dari jendela privat dan jaringan berbeda</td>
+<td>Tidak diminta login, rute dan aset dapat diakses, video dan PDF terbuka</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Penghalang rilis</strong> — Kunci keliru, cabang macet, data siswa terbuka, hasil fiktif tercampur, atau tautan utama tidak bisa diakses. Perbaiki atau keluarkan modul terkait. Jika waktu habis, pertahankan jalur SMP, pertanyaan pembeda, kedua visual, transfer dan ringkasan. Potong AI, akun, dasbor tambahan dan modul ekstra terlebih dahulu.</p>
+<p><strong>Definition of done</strong> — Seluruh P0 lolos uji, matematika diperiksa ulang, hasil simulasi ditandai, tautan publik diuji tanpa akun, versi produksi dibekukan, bukti pilot jujur, video dan brief memenuhi batas, serta submission berstatus terkirim.</p>
+<h2 id="11-strategi-penjurian-dan-pengiriman">11 · Strategi penjurian dan pengiriman</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rubrik resmi</th>
+<th>Bukti yang harus terlihat</th>
+<th>Risiko kehilangan poin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Produk 30%</td>
+<td>Juri mencoba dua jalur, menggerakkan slider dan menjawab soal baru</td>
+<td>Demo hanya berupa animasi atau gagal saat refresh</td>
+</tr>
+<tr>
+<td>Masalah dan bukti 25%</td>
+<td>Data TKA dengan konteks, studi lokal dan temuan pilot jika ada</td>
+<td>Menggeneralisasi studi kecil atau memakai data sintetis sebagai traction</td>
+</tr>
+<tr>
+<td>Bisnis 20%</td>
+<td>Pembeli, jalur distribusi, harga, biaya, rencana tiga bulan</td>
+<td>Menyamakan proyeksi dengan penjualan</td>
+</tr>
+<tr>
+<td>Originalitas 15%</td>
+<td>Satu jawaban yang sama memicu dua bantuan berdasarkan bukti berbeda</td>
+<td>Mengklaim menemukan metode Newman atau menjadi produk pertama tanpa bukti</td>
+</tr>
+<tr>
+<td>Pitch 10%</td>
+<td>Video jelas berbahasa Inggris dan subtitle, satu halaman brief dengan sumber</td>
+<td>Terlalu banyak slide sebelum produk terlihat</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://ventureforge.devpost.com/rules">Peraturan VentureForge</a> memprioritaskan produk saat nilai seri, kemudian bukti masalah. Nilai rata-rata minimum 60 tidak menjamin hadiah. AI dapat membantu penilaian, keputusan akhir pada manusia. <a href="https://ventureforge.devpost.com/">Halaman kompetisi</a> menyatakan Momen opsional.</p>
+<h3 id="storyboard-video-target-2-menit-45-detik">Storyboard video · target 2 menit 45 detik</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Waktu</th>
+<th>Gambar dan narasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00:00–00:12</td>
+<td>Dua kartu Rp140.000. “Two students gave the same wrong answer. Would you teach them the same lesson?”</td>
+</tr>
+<tr>
+<td>00:12–00:32</td>
+<td>Tampilkan rerata SMP 40,34 dan satu temuan penelitian dengan sumber kecil yang terbaca. Jelaskan keterbatasan nilai akhir</td>
+</tr>
+<tr>
+<td>00:32–01:12</td>
+<td>Rekam produk nyata. A dan B memilih dasar berbeda. Perlihatkan bukti yang memicu rekomendasi</td>
+</tr>
+<tr>
+<td>01:12–01:45</td>
+<td>Geser diskon, tunjukkan sepuluh segmen, kerjakan transfer sepatu Rp168.000 dan jelaskan dasar kedua</td>
+</tr>
+<tr>
+<td>01:45–02:05</td>
+<td>Sajikan hasil pengujian nyata beserta penyebut atau tunjukkan metode validasi jika pilot belum dilakukan</td>
+</tr>
+<tr>
+<td>02:05–02:30</td>
+<td>Jelaskan tutor sebagai pembeli, harga usulan, target lima kelas dan rencana 90 hari</td>
+</tr>
+<tr>
+<td>02:30–02:45</td>
+<td>Kembali ke kedua siswa. “Same answer, different next steps.” Tampilkan URL demo</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rencana-kerja-wib">Rencana kerja WIB</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Waktu</th>
+<th>Hasil minimum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 Jan 00.00–08.00</td>
+<td>Istirahat dan persiapan. Saat mulai, pastikan registrasi, tim, kunci soal dan akses calon penguji</td>
+</tr>
+<tr>
+<td>2 Jan 08.00–13.00</td>
+<td>Bangun satu jalur lengkap sampai transfer, siapkan halaman publik dan jadwalkan uji dengan izin</td>
+</tr>
+<tr>
+<td>2 Jan 13.00–19.00</td>
+<td>Lengkapi jalur kedua, status ambigu, visual, perbandingan dan persistensi. Deploy preview</td>
+</tr>
+<tr>
+<td>2 Jan 19.00–22.00</td>
+<td>Uji dua bahasa dan ponsel. Bekukan cakupan jika P0 belum stabil</td>
+</tr>
+<tr>
+<td>3 Jan 08.00–12.00</td>
+<td>Pilot, tinjauan guru, perbaikan dan dokumentasi. P1 hanya jika waktu cukup</td>
+</tr>
+<tr>
+<td>3 Jan 12.00–16.00</td>
+<td>Verifikasi produksi, susun business brief dan deskripsi Devpost</td>
+</tr>
+<tr>
+<td>3 Jan 16.00–20.00</td>
+<td>Rekam video, beri subtitle, ekspor dan tes akses semua tautan</td>
+</tr>
+<tr>
+<td>3 Jan 20.00–22.00</td>
+<td>Kirim, periksa status dan simpan bukti pengiriman</td>
+</tr>
+<tr>
+<td>4 Jan 08.00</td>
+<td>Batas resmi. Pertahankan tautan sampai hasil diumumkan 8 Januari pukul 09.00 WIB</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="checklist-akhir">Checklist akhir</h3>
+<ul>
+<li>[ ] Pastikan seluruh peserta berstatus pelajar/mahasiswa usia minimal 13, izin wali jika di bawah 18, satu tim per orang, maksimal empat anggota dan satu proyek per tim.</li>
+<li>[ ] Daftarkan semua anggota sebelum tenggat dan catat kontribusi nyata masing-masing. Ungkap pekerjaan sebelumnya bila ada.</li>
+<li>[ ] Cantumkan track Everyday Life and Learning, tautan demo publik, video maksimal tiga menit dan business brief satu halaman berupa PDF atau tautan publik.</li>
+<li>[ ] Brief mencakup pengguna, bukti, alternatif saat ini, keunggulan teruji, pendapatan atau biaya, dan rencana tiga bulan. PRD ini tidak menggantikan brief.</li>
+<li>[ ] Sebutkan alat, bantuan AI termasuk riset dan perencanaan jika digunakan, kode eksternal, aset, lisensi dan sumber materi. Bedakan AI untuk pengembangan dari fitur aplikasi.</li>
+<li>[ ] Periksa semua link dalam mode privat. Jika membutuhkan login, berikan akun uji tanpa informasi pribadi. Jangan unggah data pribadi peserta pilot.</li>
+<li>[ ] Pastikan proyek telah dikirim dan tidak tersimpan sebagai draf. Pantau Devpost dan balas pemberitahuan pemenang selambatnya 10 Januari jika terpilih.</li>
+</ul></main></html>
