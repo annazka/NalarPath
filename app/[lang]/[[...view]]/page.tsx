@@ -3,7 +3,24 @@ import { redirect, notFound } from "next/navigation";
 import { createHash } from "node:crypto";
 import { database } from "../../api/school/database";
 import Lab from "../../lab";
+import Landing from "../../landing";
 import Welcome from "../../welcome";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const id = (await params).lang === "id";
+  return {
+    title: id
+      ? "NalarPath · Temukan langkah yang keliru"
+      : "NalarPath · Find the step that trips you up",
+    description: id
+      ? "Telusuri jawaban matematika sampai ke langkah yang perlu diperiksa, latih dengan gambar, lalu coba soal baru."
+      : "Trace a math answer back to the step worth checking, practise it visually, then try a new problem.",
+  };
+}
 
 export default async function Page({
   params,
@@ -30,7 +47,7 @@ export default async function Page({
       ).get(createHash("sha256").update(token).digest("hex"), Date.now())
     : null;
   const base = "/" + lang + "/";
-  if (!path) return <Welcome lang={lang} signed={!!user} />;
+  if (!path) return <Landing lang={lang} signed={!!user} />;
   if (path === "login" || path === "signup") {
     const next = (await searchParams).next;
     const dest = pages.includes(next) ? next : "dashboard";

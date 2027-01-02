@@ -34,13 +34,10 @@ export function LensIntro({ t, open }: { t: T; open: (mode: string) => void }) {
   return (
     <section className="intro lensIntro">
       <div>
-        <b className="kicker">
-          <ScanLine /> {t("Belajar dengan kamera", "Camera-based learning")}
-        </b>
-        <h1>
+        <h2>
           {t("Temukan matematika", "Discover math")}{" "}
           <em>{t("di sekitarmu.", "all around you.")}</em>
-        </h1>
+        </h2>
         <p>
           {t(
             "Foto benda sehari-hari, pelajari bentuknya, lalu coba soal dari ukuran yang kamu masukkan.",

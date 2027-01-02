@@ -1,0 +1,11 @@
+{
+  "name": "nalarpath-features-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.87 preview",
+    "check": "npx --yes hyperframes@0.10.87 check",
+    "render:id": "npx --yes hyperframes@0.10.87 render -o renders/nalarpath-id.mp4",
+    "render:en": "npx --yes hyperframes@0.10.87 render --variables-file en.json -o renders/nalarpath-en.mp4"
+  }
+}

@@ -151,6 +151,24 @@ export type Answers = {
   base: number;
   calc: string;
 };
+// Simulated learners for the comparison demo and the landing page.
+export const learners: Answers[] = [
+  { first: "140000", method: 1, base: 0, calc: "16000" },
+  { first: "140000", method: 0, base: 1, calc: "20000" },
+  { first: "144000", method: 0, base: 1, calc: "16000" },
+  { first: "140000", method: 3, base: 2, calc: "12000" },
+];
+// Status per reasoning stage: 0 untested, 1 review, 2 supported, 3 unclear.
+export function stages(i: number, a: Answers, path: number) {
+  const m = material((x) => x)[i];
+  return [
+    0,
+    path === 3 ? 1 : 0,
+    path === 4 ? 3 : a.base === 1 ? 2 : 1,
+    !a.calc ? 0 : parse(a.calc) === m.right ? 2 : 1,
+    path === 2 ? 2 : path === 3 ? 1 : 0,
+  ];
+}
 export function diagnose(i: number, a: Answers) {
   const m = material((x) => x)[i],
     n = parse(a.first, i === 2),

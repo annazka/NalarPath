@@ -63,6 +63,23 @@ export function Art({ i }: { i: number }) {
     </svg>
   );
 }
+function Orange() {
+  return (
+    <svg aria-hidden viewBox="0 0 28 28">
+      <circle cx="14" cy="16" r="11" fill="#f7941d" />
+      <circle cx="10" cy="12" r="3" fill="#ffc66b" />
+      <path d="M14 5Q17 1 22 3Q19 8 14 5Z" fill="#0a9b6d" />
+    </svg>
+  );
+}
+function Coin() {
+  return (
+    <svg aria-hidden viewBox="0 0 28 28">
+      <circle cx="14" cy="14" r="12" fill="#ffc533" />
+      <circle cx="14" cy="14" r="8" fill="none" stroke="#a66b00" strokeWidth="2" />
+    </svg>
+  );
+}
 export function Visual({ i, path, t }: { i: number; path: number; t: T }) {
   const [a, A] = useState(20),
     [b, B] = useState(10),
@@ -166,7 +183,9 @@ export function Visual({ i, path, t }: { i: number; path: number; t: T }) {
           <div className="groups">
             {[1, 2, 3, 4].map((n) => (
               <span key={n} style={{ opacity: k >= n ? 1 : 0.23 }}>
-                🍊🍊🍊
+                <Orange />
+                <Orange />
+                <Orange />
               </span>
             ))}
           </div>
@@ -177,7 +196,11 @@ export function Visual({ i, path, t }: { i: number; path: number; t: T }) {
         </>
       ) : (
         <>
-          <p>{"🪙 ".repeat(k) || "—"}</p>
+          <p className="coins">
+            {k
+              ? Array.from({ length: k }, (_, z) => <Coin key={z} />)
+              : "—"}
+          </p>
           {slider(t("Gambar berturut-turut", "Previous heads"), k, K, 8, 1)}
           <p>
             ↗ {t("Gambar", "Heads")} · 1/2

@@ -1,11 +1,12 @@
 "use client";
-import { Catalog } from "./board";
-import { LensIntro, Scanner } from "./lens";
+import { Scanner } from "./lens";
 import School from "./school";
+import Dashboard from "./dashboard";
+import { Mark } from "./brand";
+import { StageList, Stations, stepLabels } from "./stations";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   ArrowLeft,
   Clock3,
   Globe,
@@ -19,8 +20,8 @@ import {
   Layers,
   ScanLine,
 } from "lucide-react";
-import { material, diagnose, parse, T } from "./content";
-import { Visual, Art } from "./visual";
+import { material, diagnose, learners, parse, T } from "./content";
+import { Visual } from "./visual";
 
 const blank = {
   i: 1,
@@ -40,12 +41,7 @@ const blank = {
   extraDone: false,
 };
 type Session = typeof blank;
-const cases = [
-  { ...blank, first: "140000", method: 1, base: 0, calc: "16000" },
-  { ...blank, first: "140000", method: 0, base: 1, calc: "20000" },
-  { ...blank, first: "144000", method: 0, base: 1, calc: "16000" },
-  { ...blank, first: "140000", method: 3, base: 2, calc: "12000" },
-];
+const cases = learners.map((answers) => ({ ...blank, ...answers }));
 export default function Lab({
   lang,
   uid,
@@ -232,16 +228,6 @@ export default function Lab({
       ),
     ],
   ][i];
-  const labels = [
-    t("Soal awal", "First problem"),
-    t("Cara berpikir", "Your method"),
-    t("Pemahaman", "Understanding"),
-    t("Perhitungan", "Calculation"),
-    t("Peta langkah", "Reasoning map"),
-    t("Latihan visual", "Visual practice"),
-    t("Soal baru", "New problem"),
-    t("Ringkasan", "Report"),
-  ];
   function choices(
     k: "method" | "base" | "reason" | "confidence" | "extraReason",
     opts: string[],
@@ -374,13 +360,11 @@ export default function Lab({
   }>();
   return (
     <>
-      <header>
+      <header className="appbar">
         <div className="wrap top">
           <button className="brand" onClick={() => nav("")}>
-            <span>
-              <ScanLine />
-            </span>
-            MathLens
+            <Mark />
+            NalarPath
           </button>
           <nav>
             {[
@@ -442,7 +426,7 @@ export default function Lab({
             )}
           </p>
         )}
-        {view === "school" ? (
+        {!ready ? null : view === "school" ? (
           <School t={t} draft={draft} clearDraft={() => setDraft(undefined)} />
         ) : view === "scan" || view === "example" ? (
           <Scanner
@@ -458,85 +442,27 @@ export default function Lab({
             }}
           />
         ) : !view ? (
-          <>
-            <h2>
-              {t("Halo, ", "Hi, ")}
-              {name}!
-            </h2>
-            <LensIntro
-              t={t}
-              open={(v) => {
-                pick(-1);
-                nav(v);
-              }}
-            />
-            <Catalog
-              t={t}
-              pick={(i) => {
-                pick(i);
-                nav("scan");
-              }}
-            />
-            <div className="heading">
-              <h2>{t("Jelajahi materi", "Explore topics")}</h2>
-              <span>
-                <Layers />3 {t("materi", "topics")}
-              </span>
-            </div>
-            <div className="cards">
-              {all.map((a, j) => (
-                <button
-                  key={j}
-                  className={"card c" + j}
-                  onClick={() => start(j)}
-                >
-                  <div className="art">
-                    <Art i={j} />
-                    <b>{a.grade}</b>
-                  </div>
-                  <div className="caption">
-                    <div>
-                      <strong>{a.name}</strong>
-                      <small>
-                        {attempt && i === j
-                          ? t("Lanjutkan · ", "Resume · ") + labels[step]
-                          : a.desc}
-                      </small>
-                    </div>
-                    <span>
-                      <ArrowUpRight />
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            <section className="invite">
-              <div>
-                <h2>
-                  {t(
-                    "Ubah catatanmu jadi latihan",
-                    "Turn your notes into practice",
-                  )}
-                </h2>
-                <p>
-                  {t(
-                    "Unggah PDF, DOCX, atau TXT. Buat soal isian dan pantau hasil latihanmu.",
-                    "Upload a PDF, DOCX or TXT. Create personal quizzes and review your results.",
-                  )}
-                </p>
-              </div>
-              <button onClick={() => nav("school")}>
-                {t("Buka materiku", "Open my notes")}
-                <ArrowUpRight />
-              </button>
-            </section>
-          </>
+          <Dashboard
+            t={t}
+            uid={uid}
+            name={name}
+            current={{ i, step, active: attempt }}
+            start={start}
+            open={(v) => {
+              pick(-1);
+              nav(v);
+            }}
+            pickTopic={(j) => {
+              pick(j);
+              nav("scan");
+            }}
+          />
         ) : on ? (
           <section className="panel paper">
             <div className="between">
               <button onClick={() => nav("")}>
                 <ArrowLeft />
-                {m.name}
+                {m.name} · {m.grade}
               </button>
               <button
                 aria-label={t("Hapus sesi", "Clear session")}
@@ -550,12 +476,7 @@ export default function Lab({
                 <Trash2 />
               </button>
             </div>
-            <div className="progress">
-              <i style={{ width: (step + 1) * 12.5 + "%" }} />
-            </div>
-            <b className="kicker">
-              {m.grade} · {labels[step]}
-            </b>
+            <Stations t={t} current={step} />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -621,36 +542,7 @@ export default function Lab({
                       "Based on this problem only.",
                     )}
                   </p>
-                  {[
-                    t("Mengenali informasi", "Reading"),
-                    t("Memahami tujuan", "Understanding"),
-                    t("Membuat model", "Modeling"),
-                    t("Menghitung", "Calculating"),
-                    t("Jawaban akhir", "Conclusion"),
-                  ].map((a, j) => {
-                    const k = [
-                      0,
-                      path === 3 ? 1 : 0,
-                      path === 4 ? 3 : s.base === 1 ? 2 : 1,
-                      !s.calc ? 0 : parse(s.calc) === m.right ? 2 : 1,
-                      path === 2 ? 2 : path === 3 ? 1 : 0,
-                    ][j];
-                    return (
-                      <div key={a} className="between line">
-                        {a}
-                        <b className={"status s" + k}>
-                          {
-                            [
-                              t("Belum diuji", "Untested"),
-                              t("Periksa", "Review"),
-                              t("Sesuai", "Supported"),
-                              t("Belum jelas", "Unclear"),
-                            ][k]
-                          }
-                        </b>
-                      </div>
-                    );
-                  })}
+                  <StageList t={t} i={i} answers={s} path={path} />
                   <details>
                     <summary>
                       {t("Mengapa hasilnya begitu?", "Why this result?")}
@@ -842,7 +734,11 @@ export default function Lab({
               {cases.slice(0, 2).map((a, j) => (
                 <button
                   key={j}
-                  className={"panel " + (person % 2 === j ? "chosen" : "")}
+                  className={
+                    "panel " +
+                    (j ? "route-b " : "route-a ") +
+                    (person % 2 === j ? "chosen" : "")
+                  }
                   onClick={() => P(j)}
                 >
                   <b>
@@ -851,17 +747,18 @@ export default function Lab({
                   <span>
                     {a.method ? "20% + 10% = 30%" : "160000 − 20000 = 140000"}
                   </span>
-                  <strong>{titles(1)[diagnose(1, a)]} →</strong>
+                  <strong>
+                    {titles(1)[diagnose(1, a)]} <ArrowRight />
+                  </strong>
                 </button>
               ))}
             </div>
             <div className="compare">
               <section className="panel paper">
-                <b className="kicker">
-                  {person ? "B" : "A"} ·{" "}
-                  {t("Bukti simulasi", "Simulated evidence")}
-                </b>
-                <h2>{titles(1)[ep]}</h2>
+                <h2>
+                  {t("Siswa ", "Student ") + (person ? "B" : "A")}:{" "}
+                  {titles(1)[ep]}
+                </h2>
                 {answers(ex)}
                 <p>
                   <Lightbulb />{" "}
@@ -886,7 +783,7 @@ export default function Lab({
         )}
       </main>
       <footer className="wrap">
-        <span>MathLens</span> ·{" "}
+        <span>NalarPath</span> ·{" "}
         {t(
           "Foto diproses di perangkat.",
           "Photos are processed on your device.",
