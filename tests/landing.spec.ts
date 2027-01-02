@@ -100,3 +100,40 @@ student("dashboard resumes the route in progress", async ({ page }) => {
     "Cara berpikir",
   );
 });
+for (const lang of ["id", "en"])
+  test(
+    "Hero actions and sample label stay clear · " + lang,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/" + lang + "/");
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [
+        320, 360, 390, 420, 600, 768, 820, 821, 1024, 1440,
+      ]) {
+        const height = width <= 390 ? 640 : 800;
+        await page.setViewportSize({ width, height });
+        for (const selector of [
+          ".lp-hero .lp-cta",
+          ".lp-hero .lp-ghost",
+          ".lp-account",
+        ]) {
+          const rect = await page.locator(selector).boundingBox();
+          expect(rect.x, selector + " at " + width).toBeGreaterThanOrEqual(0);
+          expect(
+            rect.x + rect.width,
+            selector + " at " + width,
+          ).toBeLessThanOrEqual(width);
+          expect(rect.y + rect.height).toBeLessThanOrEqual(height);
+        }
+        const badge = await page.locator(".map-sample").boundingBox();
+        const label = await page
+          .locator(".map-canvas svg:visible text.big")
+          .last()
+          .boundingBox();
+        expect(
+          badge.y + badge.height <= label.y || badge.x >= label.x + label.width,
+          "sample overlap " + width,
+        ).toBe(true);
+      }
+    },
+  );

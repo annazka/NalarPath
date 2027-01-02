@@ -769,6 +769,12 @@
   .map-canvas {
     padding: 12px 6px;
   }
+  .map-canvas .map-sample {
+    position: static;
+    display: block;
+    width: fit-content;
+    margin: 0 6px 8px auto;
+  }
   .map-canvas .map-wide {
     display: none;
   }
@@ -857,12 +863,14 @@
     font-size: 13px;
   }
   .map-sample {
-    top: 10px;
-    right: 10px;
     font-size: 12px;
   }
 }
 @media (max-width: 420px) {
+  .map-tabs {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
   .lp-wrap {
     width: min(100% - 32px, 1160px);
   }
@@ -874,5 +882,18 @@
   }
   .lp-brand {
     font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .lp-hero .lp-actions a {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .lp-hero .lp-ghost svg {
+    display: none;
+  }
+  .lp-bar .lp-wrap {
+    gap: 8px;
   }
 }

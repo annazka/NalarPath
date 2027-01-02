@@ -29,13 +29,32 @@ function useOnceVisible(enter: () => void, options: IntersectionObserverInit) {
 }
 
 function Reel({ lang, t }: { lang: string; t: T }) {
-  const ref = useOnceVisible(
-    () => {
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        ref.current.play().catch(() => {});
-    },
-    { threshold: 0.5 },
-  );
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let auto = !reduced.matches;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.5) {
+        video.pause();
+      } else if (auto && !reduced.matches) {
+        auto = false;
+        video.play().catch(() => {});
+      }
+    }, {threshold: [0, 0.5]});
+    const onMotion = () => {
+      if (reduced.matches) {
+        auto = false;
+        video.pause();
+      }
+    };
+    reduced.addEventListener("change", onMotion);
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener("change", onMotion);
+    };
+  }, []);
   const file = "/video/nalarpath-" + lang;
   return (
     <video
@@ -295,8 +314,8 @@ export default function Landing({
           <div className="lp-intro">
             <p>
               {t(
-                "NalarPath menelusuri jawaban sampai ke langkah yang perlu diperiksa, melatihnya dengan gambar, lalu mengujimu dengan soal baru.",
-                "NalarPath traces an answer back to the step worth checking, practises it visually, then tests you on a fresh problem.",
+                "Pilih rute siswa A atau B. Temukan letak kesalahannya, pelajari lewat gambar, lalu coba soal baru.",
+                "Pick student A or B. See where each went wrong, work through a visual example, then try a new problem.",
               )}
             </p>
             <div className="lp-actions">

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Siswa SD sampai SMA di Indonesia, terutama kelas VII–IX yang bisa menghitung persentase sederhana tetapi perlu bantuan memakainya dalam soal cerita. Pengguna kedua: guru matematika dan tutor yang menentukan materi remedial. (Sumber: PRD.)
+Siswa SD sampai SMA di Indonesia, terutama kelas VII–IX yang bisa menghitung persentase sederhana tetapi perlu bantuan memakainya dalam soal cerita. Aplikasi saat ini hanya menyediakan akun pelajar.
 
 ## Product Purpose
 
