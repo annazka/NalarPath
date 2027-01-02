@@ -1,3 +1,4 @@
+import { traceProfile, type Profile } from "./profile";
 import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -85,6 +86,9 @@ export function Scanner({
     [b, B] = useState(12),
     [solid, show] = useState(false);
   const [state, setState] = useState(mode === "example" ? "example" : "ready");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [useOutline, setUseOutline] = useState(true);
+  const outline = shape === 0 && useOutline ? profile : null;
   const [crop, setCrop] = useState<HTMLCanvasElement>(null);
   const [box, setBox] = useState<number[]>(null),
     [label, setLabel] = useState("");
@@ -163,6 +167,8 @@ export function Scanner({
     const ticket = ++generation.current;
     setState("reading");
     setCrop(null);
+    setProfile(null);
+    setUseOutline(true);
     choose(0, null);
     show(false);
     void import("./solid");
@@ -206,6 +212,12 @@ export function Scanner({
           setCrop(region);
           choose(found.shape, region);
           show(true);
+          if (found.shape === 0) {
+            const traced = traceProfile(canvas, found.box);
+            setProfile(traced);
+            if (traced)
+              B(Math.min(50, Math.max(1, Math.round(traced.aspect * 60) / 10)));
+          }
           setLabel(found.label);
           setBox(found.box);
           setState("found");
@@ -309,7 +321,7 @@ export function Scanner({
         type="range"
         min="1"
         max="50"
-        step=".5"
+        step={outline ? ".1" : ".5"}
         value={v}
         onChange={(e) => set(+e.target.value)}
       />
@@ -328,6 +340,8 @@ export function Scanner({
             setBox(null);
             show(false);
             setCrop(null);
+            setProfile(null);
+            setUseOutline(true);
             choose(0, null);
             setState("example");
           }}
@@ -351,6 +365,7 @@ export function Scanner({
                 a={question ? next : a}
                 b={b}
                 image={crop}
+                profile={question ? null : outline}
                 t={t}
               />
             ) : photo ? (
@@ -385,7 +400,10 @@ export function Scanner({
             ) : null}
             {usable && (
               <span className={solid ? "overlay modelLabel" : "overlay"}>
-                {names[shape]} · {shape === 3 ? "p" : "r"} ={" "}
+                {outline && !question
+                  ? t("Profil 3D", "3D profile")
+                  : names[shape]}{" "}
+                · {shape === 3 ? "p" : outline && !question ? "rₘₐₓ" : "r"} ={" "}
                 {question ? next : a} cm{" "}
                 {pair
                   ? " · " + (shape === 3 ? "l" : "h") + " = " + b + " cm"
@@ -500,14 +518,16 @@ export function Scanner({
           ) : !question ? (
             <>
               <b className="kicker">
-                {state === "found"
-                  ? t("Saran AI", "AI suggestion") + " · " + label
-                  : state === "example"
-                    ? t("Simulasi ukuran", "Example dimensions")
-                    : t(
-                        "Objek belum dikenali. Pilih bentuk.",
-                        "Object unrecognized. Choose a shape.",
-                      )}
+                {outline
+                  ? t("Profil dari foto", "Photo profile")
+                  : state === "found"
+                    ? t("Saran AI", "AI suggestion") + " · " + label
+                    : state === "example"
+                      ? t("Simulasi ukuran", "Example dimensions")
+                      : t(
+                          "Objek belum dikenali. Pilih bentuk.",
+                          "Object unrecognized. Choose a shape.",
+                        )}
               </b>
               <div className="row">
                 {names.map((name, j) => (
@@ -529,9 +549,51 @@ export function Scanner({
                   "Adjust the sample dimensions to your measurements.",
                 )}
               </p>
-              {adjust(first, a, A)}
+              {shape === 0 && profile && (
+                <div className="row">
+                  <button
+                    className={useOutline ? "sel" : ""}
+                    onClick={() => setUseOutline(true)}
+                  >
+                    {t("Siluet asli", "Photo shape")}
+                  </button>
+                  <button
+                    className={!useOutline ? "sel" : ""}
+                    onClick={() => setUseOutline(false)}
+                  >
+                    {t("Tabung pembanding", "Compare cylinder")}
+                  </button>
+                </div>
+              )}
+              {adjust(
+                outline ? t("Jari-jari maksimum", "Maximum radius") : first,
+                a,
+                A,
+              )}
               {pair && adjust(second, b, B)}
               <div className="notice">
+                {outline && (
+                  <>
+                    <b>
+                      {t("Perkiraan volume luar", "Estimated exterior volume")}{" "}
+                      ≈ {round(value(a, b) * outline.volumeRatio)} cm³
+                    </b>
+                    <p>
+                      {t(
+                        "Dihitung dari irisan melingkar sepanjang siluet. Soal memakai tabung pembanding.",
+                        "Based on circular slices along the outline. The quiz uses the comparison cylinder.",
+                      )}
+                    </p>
+                  </>
+                )}
+                {outline && (
+                  <p>
+                    {t(
+                      "Volume tabung pembanding",
+                      "Comparison cylinder volume",
+                    )}
+                  </p>
+                )}
                 <b>{formulas[shape]}</b>
                 <br />
                 {worked(a)}

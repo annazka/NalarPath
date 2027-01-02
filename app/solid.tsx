@@ -3,7 +3,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { T } from "./content";
 
+import type { Profile } from "./profile";
 type ModelProps = {
+  profile: Profile | null;
   shape: number;
   a: number;
   b: number;
@@ -46,7 +48,30 @@ function projectImage(geometry: THREE.BufferGeometry, shape: number) {
   }
 }
 
-export default function Solid({ shape, a, b, image, t }: ModelProps) {
+function revolve(profile: Profile) {
+  const points = [new THREE.Vector2(0, -0.5)];
+  const { radii } = profile;
+  for (let i = radii.length - 1; i >= 0; i--) {
+    points.push(new THREE.Vector2(radii[i], 0.5 - (i + 0.5) / radii.length));
+  }
+  points.push(new THREE.Vector2(0, 0.5));
+  const geometry = new THREE.LatheGeometry(points, 80);
+  const { uv, position } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const angle = uv.getX(i) * Math.PI * 2;
+    const row = Math.min(
+      radii.length - 1,
+      Math.max(0, radii.length - (i % points.length)),
+    );
+    position.setX(i, position.getX(i) + profile.offsets[row]);
+    // Avoid stretching a single dark boundary pixel across the entire side.
+    const u = 0.5 + 0.5 * Math.sin(angle);
+    uv.setXY(i, Math.max(0.055, Math.min(0.945, u)), 0.5 + position.getY(i));
+  }
+  return geometry;
+}
+
+export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{
     resize: (x: number, y: number) => void;
@@ -67,28 +92,38 @@ export default function Solid({ shape, a, b, image, t }: ModelProps) {
     setFailed(false);
     setGrid(false);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
-    camera.position.set(0.85, 1.3, 6.5);
+    const camera = profile
+      ? new THREE.OrthographicCamera(-1.9, 1.9, 1.9, -1.9, 0.01, 200)
+      : new THREE.PerspectiveCamera(40, 1, 0.01, 200);
+    camera.position.set(profile ? 0 : 0.85, profile ? 0 : 1.3, 6.5);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.minDistance = 2;
     controls.maxDistance = 30;
+    controls.minZoom = 0.5;
+    controls.maxZoom = 5;
     controls.saveState();
-    const geometry = buildGeometry(shape);
-    projectImage(geometry, shape);
-    const texture = image ? new THREE.CanvasTexture(image) : null;
+    const geometry = profile ? revolve(profile) : buildGeometry(shape);
+    if (!profile) projectImage(geometry, shape);
+    const texture = image
+      ? new THREE.CanvasTexture(profile?.image ?? image)
+      : null;
     if (texture) texture.colorSpace = THREE.SRGBColorSpace;
-    const surface = new THREE.MeshStandardMaterial({
-      map: texture,
-      color: image ? 0xffffff : 0xff912e,
-      roughness: 0.75,
-    });
+    const surface = profile
+      ? new THREE.MeshBasicMaterial({ map: texture })
+      : new THREE.MeshStandardMaterial({
+          map: texture,
+          color: image ? 0xffffff : 0xff912e,
+          roughness: 0.75,
+        });
     const mesh = new THREE.Mesh(geometry, surface);
-    const edges = new THREE.EdgesGeometry(geometry, 25);
+    const edges = profile
+      ? new THREE.BufferGeometry()
+      : new THREE.EdgesGeometry(geometry, 25);
     const lines = new THREE.LineBasicMaterial({ color: 0x074b41 });
-    mesh.add(new THREE.LineSegments(edges, lines));
+    if (!profile) mesh.add(new THREE.LineSegments(edges, lines));
     const wireMaterial = new THREE.MeshBasicMaterial({
       wireframe: true,
       color: 0x006c55,
@@ -156,10 +191,10 @@ export default function Solid({ shape, a, b, image, t }: ModelProps) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [shape, image]);
+  }, [shape, image, profile]);
   useEffect(() => {
     view.current?.resize(a, b);
-  }, [a, b, shape, image]);
+  }, [a, b, shape, image, profile]);
   return (
     <div className="modelView">
       <div
