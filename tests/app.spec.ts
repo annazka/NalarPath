@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./student";
 import { parse, diagnose } from "../app/content";
 test("parser and diagnosis", () => {
   for (const v of ["Rp140.000", "140000", "140,000"])
@@ -18,7 +18,7 @@ for (const [i, first, method, base, calc, title, check, last] of [
 ] as const)
   test("practice " + title, async ({ page: p }) => {
     await p.setViewportSize({ width: 360, height: 800 });
-    await p.goto("/");
+    await p.goto("/id/dashboard/");
     const next = () => p.locator("button[type=submit]").click(),
       choice = (n: number) => p.locator("input[type=radio]").nth(n).check(),
       fill = (v: string) => p.locator(".field input").fill(v);
@@ -53,18 +53,16 @@ for (const [i, first, method, base, calc, title, check, last] of [
     await p.getByLabel("Hapus sesi").click();
     await expect(p.locator(".intro")).toBeVisible();
   });
-test("English compare and teacher filters", async ({ page: p }) => {
+test("English compare and language switch", async ({ page: p }) => {
   await p.goto("/en/demo/");
   await p.getByText("B · Rp140,000").click();
   await expect(p.locator(".bar i")).toHaveCount(10);
   await p.locator(".lang").click();
   await expect(p.locator(".bar i")).toHaveCount(10);
-  await p.getByText("Ruang guru").click();
-  await p.getByText("Hitungan 3/12").click();
-  await expect(p.locator(".wide .row").last().locator("button")).toHaveCount(3);
+  await expect(p.locator("nav")).not.toContainText("Guru");
 });
 test("responsive layout", async ({ page: p }) => {
-  for (const path of ["/", "/en/demo/", "/id/guru/"]) {
+  for (const path of ["/", "/en/demo/", "/id/dashboard/"]) {
     await p.goto(path);
     await p.waitForTimeout(350);
     for (const width of [360, 390, 768, 1440]) {

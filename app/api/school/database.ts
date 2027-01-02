@@ -4,8 +4,6 @@ import { mkdirSync } from "node:fs";
 const schema = `
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE,role TEXT,salt TEXT,password TEXT);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
-CREATE TABLE IF NOT EXISTS classes(id INTEGER PRIMARY KEY,owner INTEGER,title TEXT,code TEXT UNIQUE);
-CREATE TABLE IF NOT EXISTS members(cid INTEGER,uid INTEGER,PRIMARY KEY(cid,uid));
 CREATE TABLE IF NOT EXISTS quizzes(id INTEGER PRIMARY KEY,owner INTEGER,title TEXT,body TEXT,cid INTEGER);
 CREATE TABLE IF NOT EXISTS results(id INTEGER PRIMARY KEY,qid INTEGER,uid INTEGER,score INTEGER,answers TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(qid,uid));`;
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -44,7 +42,7 @@ async function connect() {
     const query =
       statement
         .replace(
-          /\b(users|sessions|classes|members|quizzes|results)\b/g,
+          /\b(users|sessions|quizzes|results)\b/g,
           "nalarpath.$1",
         )
         .replace(/\?/g, () => "$" + ++index)

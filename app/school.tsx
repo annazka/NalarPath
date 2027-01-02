@@ -5,7 +5,6 @@ type Item = { prompt: string; answer?: string; source?: string };
 type Quiz = { id: number; title: string; owner: number; cid: number | null };
 type Data = {
   user: { id: number; name: string; role: string } | null;
-  classes: { id: number; title: string; code: string }[];
   quizzes: Quiz[];
   results: {
     qid: number;
@@ -29,8 +28,7 @@ export default function School({
     [quiz, Q] = useState<Quiz>(),
     [error, E] = useState(""),
     [busy, B] = useState(false);
-  const user = data?.user,
-    teacher = user?.role === "teacher";
+  const user = data?.user;
   async function request(action: string, form = new FormData()) {
     form.set("action", action);
     const res = await fetch("/api/school/", { method: "POST", body: form });
@@ -99,68 +97,10 @@ export default function School({
   return (
     <section className="panel school">
       {error && <p role="alert">{error}</p>}
-      {draft && !user && (
-        <p>
-          {t(
-            "Masuk untuk menyimpan soal kamera.",
-            "Sign in to save your camera exercise.",
-          )}
-        </p>
-      )}
       <fieldset disabled={busy}>
-        {!data ? (
-          error ? (
-            <button onClick={() => run("list")}>
-              {t("Coba lagi", "Retry")}
-            </button>
-          ) : (
-            <p>{t("Memuat…", "Loading…")}</p>
-          )
-        ) : !user ? (
-          <form onSubmit={submit("login")}>
-            <h2>{t("Ruang belajar", "Study room")}</h2>
-            <label>
-              {t("Nama pengguna", "Username")}
-              <input
-                required
-                name="name"
-                autoComplete="username"
-                placeholder="nama_123"
-              />
-            </label>
-            <label>
-              {t("Kata sandi", "Password")}
-              <input
-                required
-                type="password"
-                name="password"
-                minLength={8}
-                autoComplete="current-password"
-              />
-            </label>
-            <label>
-              {t("Peran untuk akun baru", "Role for new accounts")}
-              <select name="role">
-                <option value="student">{t("Pelajar", "Student")}</option>
-                <option value="teacher">{t("Guru", "Teacher")}</option>
-              </select>
-            </label>
-            <div className="row">
-              <button className="primary">{t("Masuk", "Sign in")}</button>
-              <button value="register">{t("Buat akun", "Register")}</button>
-            </div>
-          </form>
-        ) : (
+        {user && (
           <>
-            <div className="between">
-              <b>
-                {user.name} ·{" "}
-                {teacher ? t("Guru", "Teacher") : t("Pelajar", "Student")}
-              </b>
-              <button onClick={() => run("logout")}>
-                {t("Keluar", "Sign out")}
-              </button>
-            </div>
+            {" "}
             {items.length > 0 && (
               <button onClick={close}>← {t("Kembali", "Back")}</button>
             )}
@@ -193,12 +133,7 @@ export default function School({
                       </details>
                     ))}
                     {!results.length && (
-                      <p>
-                        {t(
-                          "Belum ada jawaban siswa.",
-                          "No student responses yet.",
-                        )}
-                      </p>
+                      <p>{t("Belum ada jawabanmu.", "No answers yet.")}</p>
                     )}
                     {quiz.owner === user.id && (
                       <button
@@ -277,36 +212,6 @@ export default function School({
               </form>
             ) : (
               <>
-                <h2>{t("Kelas", "Classes")}</h2>
-                <form
-                  className="row"
-                  onSubmit={submit(teacher ? "class" : "join")}
-                >
-                  <input
-                    name={teacher ? "title" : "code"}
-                    required
-                    placeholder={
-                      teacher
-                        ? t("Nama kelas", "Class name")
-                        : t("Kode kelas", "Class code")
-                    }
-                  />
-                  <button className="primary">
-                    {teacher
-                      ? t("Buat kelas", "Create class")
-                      : t("Gabung", "Join")}
-                  </button>
-                </form>
-                {data.classes.map((c) => (
-                  <p key={c.id}>
-                    {c.title}{" "}
-                    {c.code && (
-                      <b>
-                        · {t("Kode", "Code")} {c.code}
-                      </b>
-                    )}
-                  </p>
-                ))}
                 <h2>{t("Buat soal dari materi", "Create questions")}</h2>
                 <form onSubmit={submit("generate")}>
                   <label>
@@ -331,7 +236,7 @@ export default function School({
                     {t("Buat soal", "Generate")}
                   </button>
                 </form>
-                <h2>{t("Latihan dan tugas", "Quizzes and assignments")}</h2>
+                <h2>{t("Latihan saya", "My quizzes")}</h2>
                 {data.quizzes.map((q) => (
                   <div className="proof" key={q.id}>
                     <button
@@ -344,24 +249,10 @@ export default function School({
                       {q.title} →
                     </button>
                     <small>
-                      {data.classes.find((c) => c.id === q.cid)?.title ||
-                        t("Pribadi", "Private")}{" "}
-                      · {data.results.filter((r) => r.qid === q.id).length}{" "}
+                      {t("Pribadi", "Private")} ·{" "}
+                      {data.results.filter((r) => r.qid === q.id).length}{" "}
                       {t("hasil", "results")}
                     </small>
-                    {teacher && !q.cid && data.classes.length > 0 && (
-                      <form className="row" onSubmit={submit("publish")}>
-                        <input type="hidden" name="id" value={q.id} />
-                        <select name="cid">
-                          {data.classes.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.title}
-                            </option>
-                          ))}
-                        </select>
-                        <button>{t("Tugaskan", "Assign")}</button>
-                      </form>
-                    )}
                   </div>
                 ))}
               </>

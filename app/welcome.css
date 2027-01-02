@@ -1,0 +1,158 @@
+.welcome {
+  min-height: 100dvh;
+  background: linear-gradient(145deg, #fff, #eef8f2);
+  padding-bottom: 48px;
+}
+.welcome a {
+  color: #006955;
+  font-weight: 750;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome .brand {
+  color: var(--ink);
+  font-weight: 850;
+}
+.mast {
+  padding: 22px 0;
+}
+.welcome .pill {
+  background: #006955;
+  color: white;
+  border-radius: 14px;
+  padding: 15px 24px;
+  min-height: 44px;
+}
+.welcome .pill:hover {
+  background: #00493d;
+}
+.mast .pill {
+  padding: 10px 20px;
+  font-size: 14px;
+}
+.pitch {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: 6%;
+  padding: 54px 0 70px;
+}
+.pitch h1 {
+  font-size: clamp(50px, 5.4vw, 80px);
+  line-height: 1.06;
+  letter-spacing: -0.065em;
+  margin: 20px 0;
+}
+.pitch em {
+  color: #008469;
+  font-style: normal;
+}
+.pitch p {
+  font-size: 18px;
+  line-height: 1.7;
+  max-width: 480px;
+  margin: 0 0 30px;
+}
+.welcome .diagram {
+  width: 100%;
+  height: auto;
+  background: #d2f4e7;
+  border-radius: 44px;
+}
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  border-top: 1px solid #c7dbd3;
+  padding: 34px 0;
+}
+.benefits svg {
+  color: #00715c;
+  width: 26px;
+  height: 26px;
+}
+.benefits h3 {
+  margin: 10px 0 4px;
+}
+.benefits p {
+  margin: 0;
+  font-size: 15px;
+}
+.welcome .auth {
+  width: min(440px, 92%);
+  margin: 6vh auto;
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(22px, 4vw, 42px);
+  border-radius: 26px;
+  box-shadow: 0 24px 65px #124a3810;
+}
+.auth h1 {
+  font-size: 36px;
+  margin: 10px 0 22px;
+}
+.auth label {
+  display: block;
+  font-weight: 700;
+  margin-top: 16px;
+}
+.auth input {
+  display: block;
+  width: 100%;
+  border: 1px solid #a2beb3;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 5px 0;
+}
+.auth button {
+  margin: 24px 0 18px;
+  width: 100%;
+}
+.auth [role="alert"] {
+  color: #a32418;
+}
+.auth form > div {
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .pitch,
+  .benefits {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 32px 0;
+  }
+  .pitch h1 {
+    font-size: clamp(43px, 10vw, 62px);
+  }
+  .pitch p {
+    font-size: 16px;
+    margin-bottom: 18px;
+  }
+  .welcome .diagram {
+    max-width: 440px;
+    justify-self: center;
+  }
+  .mast .pill {
+    padding: 8px 11px;
+  }
+  .mast .brand {
+    font-size: 20px;
+  }
+  .top .brand {
+    font-size: 19px;
+  }
+  .top {
+    gap: 5px;
+  }
+  .top > button:last-child {
+    padding: 6px;
+  }
+  .top nav {
+    overflow-x: auto;
+  }
+  .mast {
+    flex-wrap: wrap;
+  }
+}

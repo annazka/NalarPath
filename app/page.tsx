@@ -1,4 +1,4 @@
-import Lab from "./lab";
+import { redirect } from "next/navigation";
 export default function Home() {
-  return <Lab />;
+  redirect("/id/");
 }

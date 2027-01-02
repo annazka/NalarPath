@@ -10,7 +10,7 @@ import {
   Globe,
   BookOpen,
   GitCompare,
-  GraduationCap,
+  LogOut,
   Sparkles,
   RotateCcw,
   Lightbulb,
@@ -45,28 +45,63 @@ const cases = [
   { ...blank, first: "144000", method: 0, base: 1, calc: "16000" },
   { ...blank, first: "140000", method: 3, base: 2, calc: "12000" },
 ];
-export default function Lab() {
+export default function Lab({
+  uid,
+  name,
+  expires,
+}: {
+  uid: number;
+  name: string;
+  expires: number;
+}) {
   const [en, E] = useState(false),
     [view, V] = useState(""),
     [s, S] = useState<Session>(blank),
     [ready, R] = useState(false),
     [memory, M] = useState(false),
     [person, P] = useState(0),
-    [filter, F] = useState(-1),
     [err, H] = useState(false);
   const t: T = (a, b) => (en ? b : a),
     all = material(t),
     { i, step } = s,
     m = all[i],
     root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const check = async () => {
+      if (Date.now() >= expires) {
+        location.reload();
+        return;
+      }
+      const body = new FormData();
+      body.set("action", "session");
+      try {
+        const r = await fetch("/api/school/", { method: "POST", body });
+        if (r.status === 401 || (r.ok && (await r.json()).id !== uid))
+          location.reload();
+      } catch {}
+    };
+    const timer = setTimeout(
+      () => location.reload(),
+      Math.max(0, expires - Date.now()),
+    );
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [uid, expires]);
   function load() {
     const [, lang, page] = location.pathname.split("/");
     E(lang === "en");
-    V(page || "");
+    V(page === "dashboard" ? "" : page || "");
   }
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem("nalar-v2") || "null");
+      const saved = JSON.parse(
+        sessionStorage.getItem("nalar-v2:" + uid) || "null",
+      );
       if (
         saved &&
         [0, 1, 2].includes(saved.i) &&
@@ -89,7 +124,7 @@ export default function Lab() {
   useEffect(() => {
     if (ready)
       try {
-        sessionStorage.setItem("nalar-v2", JSON.stringify(s));
+        sessionStorage.setItem("nalar-v2:" + uid, JSON.stringify(s));
       } catch {
         M(true);
       }
@@ -106,7 +141,7 @@ export default function Lab() {
     history.pushState(
       null,
       "",
-      "/" + (eng ? "en" : "id") + "/" + (v ? v + "/" : ""),
+      "/" + (eng ? "en" : "id") + "/" + (v ? v + "/" : "dashboard/"),
     );
     V(v);
     E(eng);
@@ -326,8 +361,7 @@ export default function Lab() {
     },
   ][i];
   const success = parse(s.last, i === 2) === m.goal && s.reason === 1;
-  const people = [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3];
-  const ex = cases[view === "guru" ? people[person] : person % 2];
+  const ex = cases[person % 2];
   const ep = diagnose(1, ex);
   const [draft, setDraft] = useState<{
     prompt: string;
@@ -349,15 +383,13 @@ export default function Lab() {
               [BookOpen, t("Latihan", "Practice"), ""],
               [ScanLine, t("Pindai", "Scan"), "scan"],
               [GitCompare, t("Bandingkan", "Compare"), "demo"],
-              [GraduationCap, t("Ruang guru", "Teachers"), "guru"],
-              [Layers, t("Kelas", "Classes"), "school"],
+              [Layers, t("Materiku", "My notes"), "school"],
             ].map(([Icon, label, v]: any) => (
               <button
                 key={v}
                 className={(!v ? active : view === v) ? "sel" : ""}
                 onClick={() => {
                   P(0);
-                  F(-1);
                   nav(v);
                 }}
               >
@@ -376,6 +408,25 @@ export default function Lab() {
             <span>/</span>
             <span>{en ? "ID" : "EN"}</span>
           </button>
+          <button
+            aria-label={t("Keluar", "Sign out")}
+            title={t("Keluar", "Sign out")}
+            onClick={async () => {
+              const body = new FormData();
+              body.set("action", "logout");
+              try {
+                if (!(await fetch("/api/school/", { method: "POST", body })).ok)
+                  throw Error();
+                location.replace(en ? "/en/" : "/id/");
+              } catch {
+                alert(
+                  t("Gagal keluar. Coba lagi.", "Sign out failed. Try again."),
+                );
+              }
+            }}
+          >
+            <LogOut />
+          </button>
         </div>
       </header>
       <main className="wrap" ref={root} tabIndex={-1}>
@@ -391,6 +442,7 @@ export default function Lab() {
           <School t={t} draft={draft} clearDraft={() => setDraft(undefined)} />
         ) : view === "scan" || view === "example" ? (
           <Scanner
+            uid={uid}
             key={view}
             mode={view}
             t={t}
@@ -401,6 +453,10 @@ export default function Lab() {
           />
         ) : !view ? (
           <>
+            <h2>
+              {t("Halo, ", "Hi, ")}
+              {name}!
+            </h2>
             <LensIntro t={t} open={nav} />
             <div className="heading">
               <h2>{t("Jelajahi materi", "Explore topics")}</h2>
@@ -439,66 +495,21 @@ export default function Lab() {
               <div>
                 <h2>
                   {t(
-                    "Ubah materi kelas jadi latihan",
-                    "Turn class notes into practice",
+                    "Ubah catatanmu jadi latihan",
+                    "Turn your notes into practice",
                   )}
                 </h2>
                 <p>
                   {t(
-                    "Unggah PDF, DOCX, atau TXT. Periksa soal isian, bagikan ke kelas, dan lihat jawaban setiap siswa.",
-                    "Upload a PDF, DOCX or TXT. Review questions, assign them to a class and see each student's answers.",
+                    "Unggah PDF, DOCX, atau TXT. Buat soal isian dan pantau hasil latihanmu.",
+                    "Upload a PDF, DOCX or TXT. Create personal quizzes and review your results.",
                   )}
                 </p>
               </div>
               <button onClick={() => nav("school")}>
-                {t("Masuk ke kelas", "Open classroom")}
+                {t("Buka materiku", "Open my notes")}
                 <ArrowUpRight />
               </button>
-            </section>
-            <section className="faq">
-              <h2>{t("Pertanyaan umum", "Common questions")}</h2>
-              <details>
-                <summary>
-                  {t(
-                    "Bisa belajar tanpa akun?",
-                    "Can I practice without an account?",
-                  )}
-                </summary>
-                <p>
-                  {t(
-                    "Ya. Pilih materi di atas. Progres latihan mandiri tersimpan selama tab ini terbuka.",
-                    "Yes. Choose a topic above. Your progress stays in this tab.",
-                  )}
-                </p>
-              </details>
-              <details>
-                <summary>
-                  {t(
-                    "Bagaimana cara bergabung ke kelas?",
-                    "How do I join a class?",
-                  )}
-                </summary>
-                <p>
-                  {t(
-                    "Pilih Kelas, buat akun pelajar, kemudian masukkan kode dari guru.",
-                    "Open Classes, create a student account and enter your teacher’s code.",
-                  )}
-                </p>
-              </details>
-              <details>
-                <summary>
-                  {t(
-                    "Bagaimana guru melihat hasil siswa?",
-                    "How do teachers see results?",
-                  )}
-                </summary>
-                <p>
-                  {t(
-                    "Buka tugas di menu Kelas untuk melihat hasil siswa. Ruang guru menyediakan contoh laporan dengan data simulasi.",
-                    "Open an assignment in Classes to view results. Teachers shows an example dashboard with simulated data.",
-                  )}
-                </p>
-              </details>
             </section>
           </>
         ) : on ? (
@@ -714,8 +725,8 @@ export default function Lab() {
                           "Try another topic next.",
                         )
                       : t(
-                          "Diskusikan alasan di atas bersama guru lalu coba lagi.",
-                          "Discuss the reasoning above with your teacher and try again.",
+                          "Tinjau kembali alasan di atas lalu coba lagi.",
+                          "Review the reasoning above and try again.",
                         )}
                   </p>
                   <details open={s.extraDone}>
@@ -801,81 +812,35 @@ export default function Lab() {
           <>
             <div className="heading">
               <h2>
-                {view === "demo"
-                  ? t("Dua siswa, satu jawaban", "Two learners, one answer")
-                  : t("Ruang guru", "Teacher dashboard")}
+                {t("Dua cara, satu jawaban", "Two approaches, one answer")}
               </h2>
               <b className="badge">
                 {t("Data simulasi", "Illustrative examples")}
               </b>
             </div>
             <p>{all[1].intro}</p>
-            {view === "guru" ? (
-              <section className="panel wide">
-                <h3>{t("Kelas 8A · 12 sesi", "Class 8A · 12 sessions")}</h3>
-                <div className="row">
-                  {[
-                    t("Semua", "All"),
-                    t("Dasar", "Base"),
-                    t("Hitungan", "Calculation"),
-                    t("Berhasil", "Correct"),
-                    t("Belum jelas", "Unclear"),
-                  ].map((label, j) => (
-                    <button
-                      key={j}
-                      className={filter === j - 1 ? "sel" : ""}
-                      onClick={() => {
-                        F(j - 1);
-                        P(j ? people.indexOf(j - 1) : 0);
-                      }}
-                    >
-                      {label} {j ? [5, 3, 2, 2][j - 1] + "/12" : "12"}
-                    </button>
-                  ))}
-                </div>
-                <div className="row">
-                  {people.map(
-                    (v, j) =>
-                      (filter < 0 || filter === v) && (
-                        <button
-                          key={j}
-                          className={j === person ? "primary" : ""}
-                          onClick={() => P(j)}
-                        >
-                          S{j + 1}
-                        </button>
-                      ),
-                  )}
-                </div>
-              </section>
-            ) : (
-              <div className="compare">
-                {cases.slice(0, 2).map((a, j) => (
-                  <button
-                    key={j}
-                    className={"panel " + (person % 2 === j ? "chosen" : "")}
-                    onClick={() => P(j)}
-                  >
-                    <b>
-                      {j ? "B" : "A"} · {fmt(a.first, 1)}
-                    </b>
-                    <span>
-                      {a.method ? "20% + 10% = 30%" : "160000 − 20000 = 140000"}
-                    </span>
-                    <strong>{titles(1)[diagnose(1, a)]} →</strong>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="compare">
+              {cases.slice(0, 2).map((a, j) => (
+                <button
+                  key={j}
+                  className={"panel " + (person % 2 === j ? "chosen" : "")}
+                  onClick={() => P(j)}
+                >
+                  <b>
+                    {j ? "B" : "A"} · {fmt(a.first, 1)}
+                  </b>
+                  <span>
+                    {a.method ? "20% + 10% = 30%" : "160000 − 20000 = 140000"}
+                  </span>
+                  <strong>{titles(1)[diagnose(1, a)]} →</strong>
+                </button>
+              ))}
+            </div>
             <div className="compare">
               <section className="panel">
                 <b className="kicker">
-                  {view === "guru"
-                    ? "S" + (person + 1)
-                    : person % 2
-                      ? "B"
-                      : "A"}{" "}
-                  · {t("Bukti simulasi", "Simulated evidence")}
+                  {person ? "B" : "A"} ·{" "}
+                  {t("Bukti simulasi", "Simulated evidence")}
                 </b>
                 <h2>{titles(1)[ep]}</h2>
                 {answers(ex)}

@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     );
   }
   const user = await sql(
-    "SELECT id,name,role FROM users JOIN sessions ON users.id=uid WHERE token=? AND expires>?",
+    "SELECT id,name,role FROM users JOIN sessions ON users.id=uid WHERE token=? AND expires>? AND role='student'",
   ).get(token, Date.now());
   const response = NextResponse.json({ ok: true });
   const cookie = (value: string, maxAge: number) =>
@@ -115,8 +115,8 @@ export async function POST(req: NextRequest) {
       );
       if (action === "register") {
         const salt = random(),
-          role = field("role");
-        requireValid(["teacher", "student"].includes(role));
+          role = field("role") || "student";
+        requireValid(role === "student");
         const created = await sql(
           "INSERT OR IGNORE INTO users(name,role,salt,password) VALUES(?,?,?,?)",
         ).run(name, role, salt, scryptSync(password, salt, 64).toString("hex"));
@@ -125,7 +125,8 @@ export async function POST(req: NextRequest) {
       const row = await sql("SELECT * FROM users WHERE name=?").get(name);
       const key = scryptSync(password, String(row?.salt || "unknown"), 64);
       requireValid(
-        row && timingSafeEqual(key, Buffer.from(String(row.password), "hex")),
+        row?.role === "student" &&
+          timingSafeEqual(key, Buffer.from(String(row.password), "hex")),
         "Nama atau sandi salah",
       );
       const session = random();
@@ -141,45 +142,19 @@ export async function POST(req: NextRequest) {
       cookie(session, 604800);
       return response;
     }
-    if (!user)
-      return NextResponse.json(
-        { user: null },
-        { status: action === "list" ? 200 : 401 },
-      );
-    const uid = user.id,
-      teacher = user.role === "teacher";
-    const access = "(owner=? OR cid IN (SELECT cid FROM members WHERE uid=?))";
+    if (!user) return NextResponse.json({ user: null }, { status: 401 });
+    const uid = user.id;
+    if (action === "session") return NextResponse.json({ id: uid });
     if (action === "list") {
-      const classes = await sql(
-        "SELECT id,title,CASE WHEN owner=? THEN code END code FROM classes WHERE owner=? OR id IN (SELECT cid FROM members WHERE uid=?)",
-      ).all(uid, uid, uid);
       const quizzes = await sql(
-        "SELECT id,title,cid,owner FROM quizzes WHERE " +
-          access +
-          " ORDER BY id DESC",
-      ).all(uid, uid);
+        "SELECT id,title,owner FROM quizzes WHERE owner=? ORDER BY id DESC",
+      ).all(uid);
       const results = await sql(
-        "SELECT results.*,name FROM results JOIN users ON uid=users.id WHERE uid=? OR qid IN (SELECT id FROM quizzes WHERE owner=?) ORDER BY results.id DESC",
+        "SELECT results.*,name FROM results JOIN users ON uid=users.id WHERE uid=? AND qid IN (SELECT id FROM quizzes WHERE owner=?) ORDER BY results.id DESC",
       ).all(uid, uid);
-      return NextResponse.json({ user, classes, quizzes, results });
+      return NextResponse.json({ user, quizzes, results });
     }
-    if (action === "class" && teacher) {
-      requireValid(title.length > 0 && title.length <= 100);
-      await sql("INSERT INTO classes(owner,title,code) VALUES(?,?,?)").run(
-        uid,
-        title,
-        random(5),
-      );
-    } else if (action === "join" && !teacher) {
-      const cls = await sql("SELECT id FROM classes WHERE code=?").get(
-        field("code").toLowerCase(),
-      );
-      requireValid(cls, "Kode kelas tidak ditemukan");
-      await sql("INSERT OR IGNORE INTO members(cid,uid) VALUES(?,?)").run(
-        cls.id,
-        uid,
-      );
-    } else if (action === "generate") {
+    if (action === "generate") {
       const file = data.get("file");
       const text =
         file instanceof File && file.size ? await extract(file) : field("text");
@@ -203,31 +178,13 @@ export async function POST(req: NextRequest) {
         title,
         JSON.stringify(items),
       );
-    } else if (action === "publish" && teacher) {
-      requireValid(
-        (
-          await sql(
-            "UPDATE quizzes SET cid=? WHERE id=? AND owner=? AND cid IS NULL AND EXISTS(SELECT 1 FROM classes WHERE id=? AND owner=?)",
-          ).run(Number(field("cid")), id, uid, Number(field("cid")), uid)
-        ).changes,
-      );
     } else if (action === "open" || action === "submit") {
       const quiz = await sql(
-        "SELECT * FROM quizzes WHERE id=? AND " + access,
-      ).get(id, uid, uid);
+        "SELECT * FROM quizzes WHERE id=? AND owner=?",
+      ).get(id, uid);
       requireValid(quiz, "Latihan tidak tersedia");
       const items = JSON.parse(String(quiz.body));
-      if (action === "open") {
-        const review =
-          quiz.owner === uid ||
-          (await sql("SELECT id FROM results WHERE qid=? AND uid=?").get(
-            id,
-            uid,
-          ));
-        return NextResponse.json(
-          review ? items : items.map((q) => ({ prompt: q.prompt })),
-        );
-      }
+      if (action === "open") return NextResponse.json(items);
       const answers = JSON.parse(field("answers"));
       requireValid(
         Array.isArray(answers) &&
@@ -253,7 +210,7 @@ export async function POST(req: NextRequest) {
           "Gunakan PDF, DOCX atau TXT",
           "Nama sudah dipakai",
           "Nama atau sandi salah",
-          "Kode kelas tidak ditemukan",
+
           "Latihan tidak tersedia",
         ].includes(error.message)) ||
       (error instanceof Error &&

@@ -76,10 +76,12 @@ const round = (v: number) => Number(v.toFixed(2));
 export function Scanner({
   t,
   mode,
+  uid,
   share,
 }: {
   t: T;
   mode: string;
+  uid: number;
   share: (task: Task) => void;
 }) {
   const [photo, setPhoto] = useState(""),
@@ -114,7 +116,9 @@ export function Scanner({
   };
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("lens.history") || "[]");
+      const saved = JSON.parse(
+        localStorage.getItem("lens.history:" + uid) || "[]",
+      );
       if (Array.isArray(saved)) setHistory(saved);
     } catch {}
     return () => {
@@ -346,7 +350,7 @@ export function Scanner({
     ].slice(0, 15);
     setHistory(records);
     try {
-      localStorage.setItem("lens.history", JSON.stringify(records));
+      localStorage.setItem("lens.history:" + uid, JSON.stringify(records));
     } catch {}
   }
   const adjust = (title: string, v: number, set: (v: number) => void) => (
@@ -945,7 +949,7 @@ export function Scanner({
                   share({ prompt, answer: String(key), source: worked(next) })
                 }
               >
-                {t("Buat latihan di kelas", "Create class exercise")}
+                {t("Simpan ke Materiku", "Save to my notes")}
               </button>
             </>
           )}
@@ -954,7 +958,7 @@ export function Scanner({
       {history.length > 0 && (
         <details>
           <summary>
-            {t("Riwayat perangkat", "Device history")} · {history.length}
+            {t("Riwayat saya", "My history")} · {history.length}
           </summary>
           {history.map((h) => (
             <p key={h.time}>
@@ -965,7 +969,7 @@ export function Scanner({
           <button
             onClick={() => {
               setHistory([]);
-              localStorage.removeItem("lens.history");
+              localStorage.removeItem("lens.history:" + uid);
             }}
           >
             {t("Hapus riwayat", "Clear history")}
