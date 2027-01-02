@@ -1,7 +1,8 @@
 import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./style.css";
+import "./lens.css";
 export const metadata = {
-  title: "NalarPath · Math Lab",
+  title: "MathLens · Math Lab",
   description:
     "Temukan langkah yang membuatmu ragu dengan latihan matematika visual.",
 };

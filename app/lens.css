@@ -1,0 +1,279 @@
+.lensArt,
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 420px;
+  background: linear-gradient(125deg, #c9eee1, #90dccc);
+  border-radius: 32px;
+  isolation: isolate;
+  overflow: hidden;
+}
+.lensArt:hover {
+  background: #b0ebd9;
+}
+.lensArt:before,
+.stage:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(#fff4 1px, transparent 1px),
+    linear-gradient(90deg, #fff4 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.can {
+  position: relative;
+  width: 144px;
+  height: 265px;
+  border-radius: 22% 22% 17% 17%/10% 10% 8% 8%;
+  background: linear-gradient(
+    90deg,
+    #af400b,
+    #f68b17 12%,
+    #ffbb46 31%,
+    #ff930f 60%,
+    #e45803 88%,
+    #af4414
+  );
+  color: #fff9d8;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  transform: rotate(-10deg);
+  box-shadow:
+    8px 23px 18px #0b4e4233,
+    inset 0 -8px 9px #8c3308aa;
+}
+.can:before,
+.can:after,
+.can i {
+  content: "";
+  position: absolute;
+  left: 6%;
+  width: 88%;
+  height: 7%;
+  background: linear-gradient(90deg, #797c77, #fff, #9fa8a6, #ebece9);
+  border-radius: 50%;
+  top: -1%;
+  box-shadow:
+    0 3px 3px #74310388,
+    inset 0 0 0 3px #d9dbd4;
+}
+.can:after {
+  top: auto;
+  bottom: -1%;
+  height: 4%;
+  box-shadow: 0 3px 3px #54300333;
+}
+.can i {
+  left: 42%;
+  top: 0;
+  width: 22%;
+  height: 4%;
+  background: #656862;
+}
+.can strong {
+  font: bold italic 58px Georgia;
+  letter-spacing: -5px;
+  text-shadow: 2px 4px #9e300e;
+}
+.can span,
+.can small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: inherit;
+}
+.can div {
+  font-size: 58px;
+  line-height: 1.4;
+}
+.lensTag,
+.lensFormula,
+.overlay,
+.dimension,
+.diameter {
+  position: absolute;
+  padding: 9px 16px;
+  background: #fffffff2;
+  border-radius: 12px;
+  box-shadow: 0 6px 15px #0b443b12;
+  color: #0e433b;
+  font-weight: 750;
+  z-index: 1;
+}
+.lensTag {
+  top: 7%;
+  left: 6%;
+}
+.lensFormula {
+  bottom: 9%;
+  right: 6%;
+  font-size: 20px;
+}
+.dimension {
+  right: 6%;
+  top: 40%;
+}
+.diameter {
+  left: 10%;
+  bottom: 22%;
+}
+.lensArt:after {
+  content: "";
+  position: absolute;
+  width: 42%;
+  height: 74%;
+  border: 2px dashed #11685480;
+  border-radius: 28px;
+  transform: rotate(-10deg);
+  z-index: -1;
+}
+.stage video,
+.captured img {
+  max-width: 100%;
+  max-height: 470px;
+  display: block;
+}
+.stage video[hidden] {
+  display: none;
+}
+.captured {
+  position: relative;
+}
+.bounds {
+  position: absolute;
+  border: 3px dashed #aaffdb;
+  box-shadow: 0 0 0 1px #006955;
+}
+.overlay {
+  bottom: 10px;
+}
+.scanner .row {
+  margin: 16px 0;
+  gap: 6px;
+}
+.scanner .panel {
+  align-self: start;
+}
+.scanner label {
+  font-weight: 650;
+}
+.scanner input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 10px 0 18px;
+}
+.scanner .notice {
+  margin-bottom: 18px;
+}
+.upload {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  font-size: 14px;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 2px solid;
+}
+.stage > svg {
+  width: 78px;
+  height: 78px;
+}
+.solid canvas {
+  max-width: 100%;
+}
+@media (max-width: 1050px) {
+  .top {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .lensArt {
+    width: 100%;
+    margin-top: 24px;
+    min-height: 310px;
+  }
+  .can {
+    scale: 0.76;
+  }
+  .lensTag,
+  .lensFormula,
+  .dimension,
+  .diameter {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .stage {
+    min-height: 290px;
+  }
+  .scanner .compare {
+    display: block;
+  }
+  .scanner .panel {
+    margin-top: 20px;
+  }
+  .scanner .row button {
+    padding: 9px;
+  }
+  .lensIntro h1 {
+    font-size: 36px;
+  }
+}
+.modelView {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  padding: 52px 0 12px;
+}
+.modelLabel {
+  top: 10px;
+  bottom: auto;
+  font-size: 14px;
+  pointer-events: none;
+}
+.solid {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+}
+.solid canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.solid canvas:active {
+  cursor: grabbing;
+}
+.tools {
+  display: flex;
+  gap: 6px;
+  background: #ffffffd9;
+  padding: 4px;
+  border-radius: 16px;
+}
+.tools button[aria-pressed="true"] {
+  background: #006955;
+  color: white;
+}

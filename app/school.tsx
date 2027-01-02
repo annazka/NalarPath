@@ -1,3 +1,4 @@
+import { sameAnswer } from "./score";
 import { useEffect, useState } from "react";
 import type { T } from "./content";
 type Item = { prompt: string; answer?: string; source?: string };
@@ -14,7 +15,15 @@ type Data = {
     answers: string;
   }[];
 };
-export default function School({ t }: { t: T }) {
+export default function School({
+  t,
+  draft,
+  clearDraft,
+}: {
+  t: T;
+  draft?: Item;
+  clearDraft: () => void;
+}) {
   const [data, D] = useState<Data>(),
     [items, I] = useState<Item[]>([]),
     [quiz, Q] = useState<Quiz>(),
@@ -65,6 +74,12 @@ export default function School({ t }: { t: T }) {
   useEffect(() => {
     run("list");
   }, []);
+  useEffect(() => {
+    if (user && draft) {
+      I([draft]);
+      clearDraft();
+    }
+  }, [user, draft, clearDraft]);
   function submit(action: string) {
     return (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -84,6 +99,14 @@ export default function School({ t }: { t: T }) {
   return (
     <section className="panel school">
       {error && <p role="alert">{error}</p>}
+      {draft && !user && (
+        <p>
+          {t(
+            "Masuk untuk menyimpan soal kamera.",
+            "Sign in to save your camera exercise.",
+          )}
+        </p>
+      )}
       <fieldset disabled={busy}>
         {!data ? (
           error ? (
@@ -164,13 +187,7 @@ export default function School({ t }: { t: T }) {
                         {JSON.parse(r.answers).map((a: string, i: number) => (
                           <p key={i}>
                             {items[i].prompt} → {a}{" "}
-                            {a.toLowerCase().replace(/\s+/g, " ") ===
-                            items[i].answer
-                              ?.trim()
-                              .toLowerCase()
-                              .replace(/\s+/g, " ")
-                              ? "✓"
-                              : "✗"}
+                            {sameAnswer(a, items[i].answer) ? "✓" : "✗"}
                           </p>
                         ))}
                       </details>

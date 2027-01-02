@@ -1,4 +1,5 @@
 "use client";
+import { LensIntro, Scanner } from "./lens";
 import School from "./school";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -15,7 +16,7 @@ import {
   Lightbulb,
   Trash2,
   Layers,
-  Route,
+  ScanLine,
 } from "lucide-react";
 import { material, diagnose, parse, T } from "./content";
 import { Visual, Art } from "./visual";
@@ -328,21 +329,25 @@ export default function Lab() {
   const people = [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3];
   const ex = cases[view === "guru" ? people[person] : person % 2];
   const ep = diagnose(1, ex);
-  const [discount, setDiscount] = useState(20);
-  const launch = t("Mulai latihan", "Start practice");
+  const [draft, setDraft] = useState<{
+    prompt: string;
+    answer: string;
+    source: string;
+  }>();
   return (
     <>
       <header>
         <div className="wrap top">
           <button className="brand" onClick={() => nav("")}>
             <span>
-              <Route />
+              <ScanLine />
             </span>
-            NalarPath
+            MathLens
           </button>
           <nav>
             {[
               [BookOpen, t("Latihan", "Practice"), ""],
+              [ScanLine, t("Pindai", "Scan"), "scan"],
               [GitCompare, t("Bandingkan", "Compare"), "demo"],
               [GraduationCap, t("Ruang guru", "Teachers"), "guru"],
               [Layers, t("Kelas", "Classes"), "school"],
@@ -383,69 +388,20 @@ export default function Lab() {
           </p>
         )}
         {view === "school" ? (
-          <School t={t} />
+          <School t={t} draft={draft} clearDraft={() => setDraft(undefined)} />
+        ) : view === "scan" || view === "example" ? (
+          <Scanner
+            key={view}
+            mode={view}
+            t={t}
+            share={(task) => {
+              setDraft(task);
+              nav("school");
+            }}
+          />
         ) : !view ? (
           <>
-            <section className="intro">
-              <div>
-                <b className="kicker">
-                  <Sparkles />{" "}
-                  {t(
-                    "Matematika interaktif · SD hingga SMA",
-                    "Interactive math · Grades 4–12",
-                  )}
-                </b>
-                <h1>
-                  {t("Pahami matematika", "Understand math")}{" "}
-                  <em>{t("langkah demi langkah.", "step by step.")}</em>
-                </h1>
-                <p>
-                  {t(
-                    "Tunjukkan caramu menjawab. NalarPath membantumu menemukan langkah yang keliru, mencoba penjelasan visual, lalu menguji pemahaman dengan soal baru.",
-                    "Show your reasoning. Find the step that needs attention, explore a visual explanation, then try a fresh problem.",
-                  )}
-                </p>
-                <div className="row">
-                  <button
-                    className="primary"
-                    onClick={() => start(attempt ? i : 1)}
-                  >
-                    {attempt ? t("Lanjutkan", "Resume") : launch}
-                    <ArrowRight />
-                  </button>
-                  <button onClick={() => nav("demo")}>
-                    <GitCompare />
-                    {t("Lihat demo", "View demo")}
-                  </button>
-                </div>
-              </div>
-              <div className="playbox">
-                <img src="/bag.svg" alt="" />
-                <div className="pricebox">
-                  <label htmlFor="discount">
-                    {t("Diskon tas", "Bag discount")}{" "}
-                    <strong>{discount}%</strong>
-                  </label>
-                  <input
-                    id="discount"
-                    type="range"
-                    value={discount}
-                    max={80}
-                    step={5}
-                    onChange={(e) => setDiscount(+e.target.value)}
-                  />
-                  <div className="between">
-                    <s>Rp200.000</s>
-                    <output>
-                      Rp
-                      {(2000 * (100 - discount)).toLocaleString(
-                        en ? "en-US" : "id-ID",
-                      )}
-                    </output>
-                  </div>
-                </div>
-              </div>
-            </section>
+            <LensIntro t={t} open={nav} />
             <div className="heading">
               <h2>{t("Jelajahi materi", "Explore topics")}</h2>
               <span>
@@ -946,10 +902,10 @@ export default function Lab() {
         )}
       </main>
       <footer className="wrap">
-        <span>NalarPath</span> ·{" "}
+        <span>MathLens</span> ·{" "}
         {t(
-          "Latihan tanpa akun. Progres tersimpan di tab ini.",
-          "No account needed. Progress stays in this tab.",
+          "Foto diproses di perangkat.",
+          "Photos are processed on your device.",
         )}
       </footer>
     </>

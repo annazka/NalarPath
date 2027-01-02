@@ -22,3 +22,9 @@ Buka /en/demo/ untuk kedua contoh. Bandingkan A dan B lalu coba penggeser. Di /i
 ## Batasan
 
 Hanya satu sesi aktif per tab. Memulai ulang atau mengganti materi meminta konfirmasi jika sesi sudah berjalan. Hanya tugas yang diterbitkan lewat menu Kelas mengirimkan jawaban ke guru. Peta merupakan indikasi dari satu soal, bukan asesmen terstandardisasi. Aturan dan konten di app/content.ts, antarmuka di app/lab.tsx, ilustrasi interaktif di app/visual.tsx. Fitur kelas menggunakan API Next.js dan SQLite. Pembuatan soal berbasis aturan. Lihat NalarPath-PRD.md untuk rencana produk.
+
+## MathLens
+
+Buka /id/scan/ untuk kamera atau /en/example/ untuk contoh tabung. Kamera memerlukan HTTPS atau localhost. Ukuran berasal dari input pengguna. Klasifikasi bentuk merupakan perkiraan. Riwayat 15 latihan terakhir disimpan pada perangkat. Soal dapat diteruskan ke menu Kelas tanpa foto.
+
+Model [EfficientDet Lite0 int8](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite) dijalankan dengan MediaPipe Tasks Vision. Runtime WASM di public/vision harus mengikuti versi paket @mediapipe/tasks-vision. Lisensi dan pemberitahuan disertakan di direktori tersebut.

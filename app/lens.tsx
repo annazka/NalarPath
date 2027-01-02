@@ -1,0 +1,679 @@
+import { useState, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
+import {
+  Camera,
+  ScanLine,
+  Upload,
+  ArrowRight,
+  Box,
+  RotateCcw,
+} from "lucide-react";
+import { recognize } from "./recognize";
+import type { T } from "./content";
+const Solid = dynamic(() => import("./solid"), { ssr: false });
+type Task = { prompt: string; answer: string; source: string };
+type RecordItem = { shape: number; correct: boolean; time: number };
+function Can() {
+  return (
+    <div className="can" aria-hidden>
+      <i />
+      <strong>Zest</strong>
+      <span>ORANGE</span>
+      <div>🍊</div>
+      <small>SPARKLING</small>
+    </div>
+  );
+}
+export function LensIntro({ t, open }: { t: T; open: (mode: string) => void }) {
+  return (
+    <section className="intro lensIntro">
+      <div>
+        <b className="kicker">
+          <ScanLine /> {t("Belajar dengan kamera", "Camera-based learning")}
+        </b>
+        <h1>
+          {t("Temukan matematika", "Discover math")}{" "}
+          <em>{t("di sekitarmu.", "all around you.")}</em>
+        </h1>
+        <p>
+          {t(
+            "Foto benda sehari-hari, pelajari bentuknya, lalu coba soal dari ukuran yang kamu masukkan.",
+            "Photograph everyday objects, explore their shapes, and solve problems using your measurements.",
+          )}
+        </p>
+        <div className="row">
+          <button className="primary" onClick={() => open("scan")}>
+            <Camera />
+            {t("Pindai benda", "Scan object")}
+          </button>
+          <button onClick={() => open("example")}>
+            {t("Coba contoh", "Try example")}
+            <ArrowRight />
+          </button>
+        </div>
+      </div>
+      <button
+        onClick={() => open("example")}
+        className="lensArt"
+        aria-label={t("Buka contoh tabung", "Open cylinder example")}
+      >
+        <span className="lensTag">
+          <ScanLine />
+          {t("Tabung", "Cylinder")}
+        </span>
+        <Can />
+        <span className="dimension">12 cm</span>
+        <span className="diameter">6 cm</span>
+        <span className="lensFormula">V = πr²h</span>
+      </button>
+    </section>
+  );
+}
+const round = (v: number) => Number(v.toFixed(2));
+export function Scanner({
+  t,
+  mode,
+  share,
+}: {
+  t: T;
+  mode: string;
+  share: (task: Task) => void;
+}) {
+  const [photo, setPhoto] = useState(""),
+    [shape, setShape] = useState(0),
+    [a, A] = useState(3),
+    [b, B] = useState(12),
+    [solid, show] = useState(false);
+  const [state, setState] = useState(mode === "example" ? "example" : "ready");
+  const [crop, setCrop] = useState<HTMLCanvasElement>(null);
+  const [box, setBox] = useState<number[]>(null),
+    [label, setLabel] = useState("");
+  const [question, setQuestion] = useState(false),
+    [answer, setAnswer] = useState(""),
+    [method, setMethod] = useState(-1),
+    [result, setResult] = useState<boolean | null>(null);
+  const [history, setHistory] = useState<RecordItem[]>([]);
+  const generation = useRef(0),
+    video = useRef<HTMLVideoElement>(null),
+    stream = useRef<MediaStream>(null);
+  const stop = () => {
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    if (video.current) video.current.srcObject = null;
+  };
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("lens.history") || "[]");
+      if (Array.isArray(saved)) setHistory(saved);
+    } catch {}
+    return () => {
+      generation.current++;
+      stop();
+    };
+  }, []);
+  function reset() {
+    setQuestion(false);
+    setAnswer("");
+    setMethod(-1);
+    setResult(null);
+  }
+  function choose(n: number, source = crop) {
+    reset();
+    setShape(n);
+    A([3, 6, 10, 8][n]);
+    const aspect = source ? source.height / source.width : 0;
+    const estimate = aspect * (n === 0 ? 6 : 8);
+    B(
+      aspect && (n === 0 || n === 3)
+        ? Math.max(1, Math.min(50, Math.round(estimate * 2) / 2))
+        : 12,
+    );
+  }
+  async function camera() {
+    stop();
+    setState("opening");
+    const ticket = ++generation.current;
+    try {
+      const feed = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      if (ticket !== generation.current) {
+        feed.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = feed;
+      video.current.hidden = false;
+      video.current.srcObject = feed;
+      await video.current.play();
+      if (ticket !== generation.current) return;
+      setState("camera");
+    } catch {
+      if (ticket === generation.current) {
+        stop();
+        setState("denied");
+      }
+    }
+  }
+  async function capture(file?: File) {
+    const ticket = ++generation.current;
+    setState("reading");
+    setCrop(null);
+    choose(0, null);
+    show(false);
+    void import("./solid");
+    setBox(null);
+    setPhoto("");
+    reset();
+    try {
+      if (file && file.size > 12000000) throw Error();
+      const source = file ? await createImageBitmap(file) : video.current;
+      if (!source || ticket !== generation.current) {
+        if (file) (source as ImageBitmap)?.close();
+        return;
+      }
+      const width = file
+          ? (source as ImageBitmap).width
+          : video.current.videoWidth,
+        height = file
+          ? (source as ImageBitmap).height
+          : video.current.videoHeight;
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1080 / Math.max(width, height));
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      canvas
+        .getContext("2d")
+        .drawImage(source, 0, 0, canvas.width, canvas.height);
+      if (file) (source as ImageBitmap).close();
+      stop();
+      setPhoto(canvas.toDataURL("image/jpeg", 0.86));
+      try {
+        const found = await recognize(canvas);
+        if (ticket !== generation.current) return;
+        if (found) {
+          const [left, top, w, h] = found.box;
+          const region = document.createElement("canvas");
+          region.width = Math.max(1, Math.round(w * canvas.width));
+          region.height = Math.max(1, Math.round(h * canvas.height));
+          region
+            .getContext("2d")
+            .drawImage(canvas, -left * canvas.width, -top * canvas.height);
+          setCrop(region);
+          choose(found.shape, region);
+          show(true);
+          setLabel(found.label);
+          setBox(found.box);
+          setState("found");
+        } else {
+          setCrop(canvas);
+          setState("manual");
+        }
+      } catch {
+        if (ticket === generation.current) {
+          setCrop(canvas);
+          setState("manual");
+        }
+      }
+    } catch {
+      if (ticket !== generation.current) return;
+      stop();
+      setState("bad");
+    }
+  }
+  const names = [
+    t("Tabung", "Cylinder"),
+    t("Bola", "Sphere"),
+    t("Lingkaran", "Circle"),
+    t("Persegi panjang", "Rectangle"),
+  ];
+  const units = shape < 2 ? "cm³" : "cm²";
+  const formulas = ["π × r² × h", "4/3 × π × r³", "π × r²", "p × l"];
+  const value = (x: number, y: number) =>
+    round(
+      [Math.PI * x * x * y, (4 * Math.PI * x ** 3) / 3, Math.PI * x * x, x * y][
+        shape
+      ],
+    );
+  const radius = t("Jari-jari", "Radius"),
+    height = t("Tinggi", "Height");
+  const first = shape === 3 ? t("Panjang", "Length") : radius,
+    second = shape === 3 ? t("Lebar", "Width") : height;
+  const pair = shape === 0 || shape === 3;
+  const [increment, setIncrement] = useState(1);
+  function challenge() {
+    setIncrement(
+      history.find((entry) => entry.shape === shape)?.correct ? 2.5 : 1,
+    );
+    setQuestion(true);
+  }
+  const next = a + increment,
+    key = value(next, b);
+  const prompt =
+    names[shape] +
+    " · " +
+    first +
+    " " +
+    next +
+    " cm" +
+    (pair ? ", " + second + " " + b + " cm" : "") +
+    ". " +
+    (shape < 2
+      ? t("Berapa volumenya", "What is the volume")
+      : t("Berapa luasnya", "What is the area")) +
+    " (" +
+    units +
+    ")? " +
+    t(
+      "Bulatkan hingga dua desimal. Gunakan π pada kalkulator.",
+      "Round to two decimal places. Use calculator π.",
+    );
+  const methods = [
+    shape === 3 ? "2 × (p + l)" : "2 × π × r",
+    formulas[shape],
+    shape === 0 ? "π × r × h" : shape === 3 ? "p + l" : "π × r² × h",
+  ];
+  const worked = (x: number) =>
+    [
+      "π × " + x + "² × " + b,
+      "4/3 × π × " + x + "³",
+      "π × " + x + "²",
+      x + " × " + b,
+    ][shape] +
+    " ≈ " +
+    value(x, b) +
+    " " +
+    units;
+  const valid = /^\d+([.,]\d+)?$/.test(answer.trim()),
+    numeric = Number(answer.replace(",", "."));
+  function grade() {
+    const good = numeric === key && method === 1;
+    setResult(good);
+    const records = [
+      { shape, correct: good, time: Date.now() },
+      ...history,
+    ].slice(0, 15);
+    setHistory(records);
+    try {
+      localStorage.setItem("lens.history", JSON.stringify(records));
+    } catch {}
+  }
+  const adjust = (title: string, v: number, set: (v: number) => void) => (
+    <label>
+      {title} · {v} cm
+      <input
+        type="range"
+        min="1"
+        max="50"
+        step=".5"
+        value={v}
+        onChange={(e) => set(+e.target.value)}
+      />
+    </label>
+  );
+  const usable = ["example", "manual", "found"].includes(state);
+  return (
+    <div className="scanner">
+      <div className="heading">
+        <h2>{t("Lab kamera", "Camera lab")}</h2>
+        <button
+          onClick={() => {
+            generation.current++;
+            stop();
+            setPhoto("");
+            setBox(null);
+            show(false);
+            setCrop(null);
+            choose(0, null);
+            setState("example");
+          }}
+        >
+          {t("Coba contoh", "Try example")}
+        </button>
+      </div>
+      <div className="compare">
+        <div>
+          <div className="stage">
+            <video
+              hidden={state !== "camera" && state !== "opening"}
+              ref={video}
+              muted
+              playsInline
+              autoPlay
+            />
+            {solid ? (
+              <Solid
+                shape={shape}
+                a={question ? next : a}
+                b={b}
+                image={crop}
+                t={t}
+              />
+            ) : photo ? (
+              <div className="captured">
+                <img src={photo} alt={t("Foto benda", "Object photo")} />
+                {box && (
+                  <div
+                    className="bounds"
+                    style={{
+                      left: box[0] * 100 + "%",
+                      top: box[1] * 100 + "%",
+                      width: box[2] * 100 + "%",
+                      height: box[3] * 100 + "%",
+                    }}
+                  />
+                )}
+              </div>
+            ) : state === "example" ? (
+              shape === 0 ? (
+                <Can />
+              ) : (
+                <span style={{ fontSize: 112 }}>
+                  {["", "🏀", "🕐", "📘"][shape]}
+                </span>
+              )
+            ) : state === "opening" ? (
+              <span role="status">
+                {t("Membuka kamera…", "Opening camera…")}
+              </span>
+            ) : state !== "camera" ? (
+              <ScanLine size={72} />
+            ) : null}
+            {usable && (
+              <span className={solid ? "overlay modelLabel" : "overlay"}>
+                {names[shape]} · {shape === 3 ? "p" : "r"} ={" "}
+                {question ? next : a} cm{" "}
+                {pair
+                  ? " · " + (shape === 3 ? "l" : "h") + " = " + b + " cm"
+                  : ""}
+              </span>
+            )}
+          </div>
+          <div className="row">
+            {state === "opening" ? (
+              <button
+                onClick={() => {
+                  generation.current++;
+                  stop();
+                  setState("ready");
+                }}
+              >
+                {t("Batal", "Cancel")}
+              </button>
+            ) : state === "camera" ? (
+              <button className="primary" onClick={() => capture()}>
+                <Camera />
+                {t("Ambil foto", "Capture")}
+              </button>
+            ) : (
+              <button
+                className="primary"
+                onClick={() => {
+                  setPhoto("");
+                  show(false);
+                  reset();
+                  setState("ready");
+                  camera();
+                }}
+              >
+                <Camera />
+                {t("Buka kamera", "Open camera")}
+              </button>
+            )}
+            <label className="upload">
+              <Upload />
+              {t("Unggah foto", "Upload photo")}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) capture(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {usable && (
+              <button onClick={() => show(!solid)}>
+                <Box />
+                {solid
+                  ? photo
+                    ? t("Foto", "Photo")
+                    : t("Ilustrasi", "Illustration")
+                  : "3D"}
+              </button>
+            )}
+          </div>
+          {solid && (
+            <small>
+              {t(
+                "Seret untuk memutar, cubit untuk memperbesar. Model geometri memakai tampilan depan untuk kedua sisi.",
+                "Drag to rotate, pinch to zoom. The geometry uses the front view on both sides.",
+              )}
+            </small>
+          )}
+          <small>
+            {t(
+              "Foto diproses di perangkat. Maksimal 12 MB.",
+              "Photos stay on your device. Maximum 12 MB.",
+            )}
+          </small>
+        </div>
+        <section className="panel">
+          {state === "reading" ? (
+            <p role="status">
+              {t(
+                "Mengenali objek dan membuat model 3D…",
+                "Detecting the object and building a 3D model…",
+              )}
+            </p>
+          ) : !usable ? (
+            <>
+              <h2>{t("Misi hari ini", "Today’s mission")}</h2>
+              <p>
+                {t(
+                  "Temukan gelas, bola, jam dinding atau buku. Ambil foto dengan satu objek di tengah.",
+                  "Find a cup, ball, clock or book. Center one object in your photo.",
+                )}
+              </p>
+              {state === "denied" && (
+                <p role="alert">
+                  {t(
+                    "Kamera tidak tersedia. Coba unggah foto.",
+                    "Camera unavailable. Upload a photo instead.",
+                  )}
+                </p>
+              )}
+              {state === "bad" && (
+                <p role="alert">
+                  {t(
+                    "Gambar gagal dibaca. Gunakan JPG atau PNG hingga 12 MB.",
+                    "Use JPG or PNG up to 12 MB.",
+                  )}
+                </p>
+              )}
+            </>
+          ) : !question ? (
+            <>
+              <b className="kicker">
+                {state === "found"
+                  ? t("Saran AI", "AI suggestion") + " · " + label
+                  : state === "example"
+                    ? t("Simulasi ukuran", "Example dimensions")
+                    : t(
+                        "Objek belum dikenali. Pilih bentuk.",
+                        "Object unrecognized. Choose a shape.",
+                      )}
+              </b>
+              <div className="row">
+                {names.map((name, j) => (
+                  <button
+                    key={name}
+                    className={j === shape ? "sel" : ""}
+                    onClick={() => {
+                      choose(j);
+                      show(true);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {t(
+                  "Sesuaikan ukuran contoh dengan hasil pengukuranmu.",
+                  "Adjust the sample dimensions to your measurements.",
+                )}
+              </p>
+              {adjust(first, a, A)}
+              {pair && adjust(second, b, B)}
+              <div className="notice">
+                <b>{formulas[shape]}</b>
+                <br />
+                {worked(a)}
+              </div>
+              <button
+                className="primary"
+                onClick={() => {
+                  challenge();
+                }}
+              >
+                {t("Coba soal", "Try a question")}
+                <ArrowRight />
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>{prompt}</h3>
+              <p>
+                {t(
+                  "Pilih rumus dan masukkan hasilnya.",
+                  "Choose a formula and enter the result.",
+                )}
+              </p>
+              <div className="options">
+                {[0, 1, 2]
+                  .map((j) => (j + Math.floor(a)) % 3)
+                  .map((j) => (
+                    <label key={j}>
+                      <input
+                        type="radio"
+                        checked={method === j}
+                        disabled={result !== null}
+                        onChange={() => setMethod(j)}
+                      />
+                      {methods[j]}
+                    </label>
+                  ))}
+              </div>
+              <label className="field">
+                <input
+                  aria-label={t("Jawaban", "Answer")}
+                  disabled={result !== null}
+                  inputMode="decimal"
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                />
+                {units}
+              </label>
+              {result === null ? (
+                <button
+                  className="primary"
+                  disabled={!valid || method < 0}
+                  onClick={grade}
+                >
+                  {t("Periksa", "Check")}
+                </button>
+              ) : (
+                <div className="notice" role="status">
+                  <b>
+                    {result
+                      ? t("Tepat!", "Correct!")
+                      : method !== 1
+                        ? t(
+                            "Periksa rumus yang dipilih.",
+                            "Review the formula.",
+                          )
+                        : t(
+                            "Rumus tepat. Periksa perhitungan dan pembulatan.",
+                            "Right formula. Check arithmetic and rounding.",
+                          )}
+                  </b>
+                  <p>
+                    {
+                      [
+                        t(
+                          "Kalikan luas alas dengan tinggi.",
+                          "Multiply base area by height.",
+                        ),
+                        t(
+                          "Gunakan pangkat tiga untuk volume bola.",
+                          "Cube the radius for sphere volume.",
+                        ),
+                        t(
+                          "Luas memakai kuadrat jari-jari.",
+                          "Square the radius for area.",
+                        ),
+                        t(
+                          "Kalikan panjang dengan lebar.",
+                          "Multiply length by width.",
+                        ),
+                      ][shape]
+                    }
+                  </p>
+                  {worked(next)}
+                  <div>
+                    <button
+                      onClick={() => {
+                        A(next < 49 ? next : 3);
+                        reset();
+                      }}
+                    >
+                      {t("Latihan lanjutan", "Practice again")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <button onClick={reset}>
+                <RotateCcw />
+                {t("Ubah ukuran", "Edit dimensions")}
+              </button>
+              <button
+                onClick={() =>
+                  share({ prompt, answer: String(key), source: worked(next) })
+                }
+              >
+                {t("Buat latihan di kelas", "Create class exercise")}
+              </button>
+            </>
+          )}
+        </section>
+      </div>
+      {history.length > 0 && (
+        <details>
+          <summary>
+            {t("Riwayat perangkat", "Device history")} · {history.length}
+          </summary>
+          {history.map((h) => (
+            <p key={h.time}>
+              {names[h.shape]} · {new Date(h.time).toLocaleString()} ·{" "}
+              {h.correct ? "✓" : t("Ulangi", "Review")}
+            </p>
+          ))}
+          <button
+            onClick={() => {
+              setHistory([]);
+              localStorage.removeItem("lens.history");
+            }}
+          >
+            {t("Hapus riwayat", "Clear history")}
+          </button>
+        </details>
+      )}
+    </div>
+  );
+}

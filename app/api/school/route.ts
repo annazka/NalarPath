@@ -1,3 +1,4 @@
+import { sameAnswer } from "../../score";
 import {
   randomBytes,
   scryptSync,
@@ -235,10 +236,8 @@ export async function POST(req: NextRequest) {
             (a) => typeof a === "string" && a.trim() && a.length <= 500,
           ),
       );
-      const normalize = (v: string) =>
-        v.trim().toLowerCase().replace(/\s+/g, " ");
-      const score = items.filter(
-        (q, i) => normalize(q.answer) === normalize(answers[i]),
+      const score = items.filter((q, i) =>
+        sameAnswer(answers[i], q.answer),
       ).length;
       await sql(
         "INSERT OR IGNORE INTO results(qid,uid,score,answers) VALUES(?,?,?,?)",
@@ -268,4 +267,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-
