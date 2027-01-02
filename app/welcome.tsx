@@ -72,8 +72,8 @@ export default function Welcome({
         <aside aria-hidden="true">
           <p>
             {t(
-              "Temukan langkah yang membuatmu ragu.",
-              "Find the step that trips you up.",
+              "Pindai benda di sekitarmu dan pelajari bentuknya dalam 3D.",
+              "Scan an object around you and explore its shape in 3D.",
             )}
           </p>
           <svg viewBox="0 0 400 240">

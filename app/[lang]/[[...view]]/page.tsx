@@ -14,11 +14,11 @@ export async function generateMetadata({
   const id = (await params).lang === "id";
   return {
     title: id
-      ? "NalarPath · Temukan langkah yang keliru"
-      : "NalarPath · Find the step that trips you up",
+      ? "NalarPath · Pindai benda untuk belajar matematika"
+      : "NalarPath · Scan an object to learn math",
     description: id
-      ? "Telusuri jawaban matematika sampai ke langkah yang perlu diperiksa, latih dengan gambar, lalu coba soal baru."
-      : "Trace a math answer back to the step worth checking, practise it visually, then try a new problem.",
+      ? "Foto benda sehari-hari, jelajahi model 3D, lalu ikuti perhitungan di papan tulis dan coba soal latihan."
+      : "Take a photo of an everyday object, explore its 3D model, then follow the whiteboard steps and try a practice problem.",
   };
 }
 
