@@ -522,3 +522,18 @@
     top: 16px;
   }
 }
+.boardJump {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  color: #005949;
+}
+.boardJump button {
+  flex-shrink: 0;
+}
+.boardJump + .course .chalk {
+  border: 2px solid #138471;
+  box-shadow: 0 5px 0 #bbd9d1;
+}

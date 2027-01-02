@@ -94,7 +94,7 @@ export function Scanner({
     [shape, setShape] = useState(0),
     [a, A] = useState(3),
     [b, B] = useState(12),
-    [solid, show] = useState(false);
+    [solid, show] = useState(mode === "example");
   const [state, setState] = useState(mode === "example" ? "example" : "ready");
   const [editing, setEditing] = useState(false);
   const [step, setStep] = useState(0);
@@ -226,7 +226,8 @@ export function Scanner({
           found?.shape === 0 && found.label !== "cup"
             ? traceProfile(canvas, found.box)
             : null;
-        const silhouette = traced && topic < 0 ? null : await segment(canvas);
+        const silhouette =
+          traced && topic === -2 ? null : await segment(canvas);
         if (ticket !== generation.current) return;
         if (silhouette) {
           setMask(silhouette);
@@ -373,7 +374,13 @@ export function Scanner({
     </label>
   );
   const usable = ["example", "manual", "found"].includes(state);
-  const guided = topic >= 0 && usable && solid;
+  const boardMode = topic !== -2;
+  const boardTopic = topic === -1 ? [0, 2, 7, 6][shape] : topic;
+  const guided = boardMode && usable && solid;
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (guided) boardRef.current?.scrollIntoView({ block: "start" });
+  }, [guided, boardTopic]);
   const x = question ? next : a;
   const lesson = usable && solid && (!question || result !== null);
   const steps = [
@@ -422,7 +429,7 @@ export function Scanner({
             stop();
             setPhoto("");
             setBox(null);
-            show(topic >= 0);
+            show(true);
             setCrop(null);
             setProfile(null);
             setMask(null);
@@ -450,7 +457,10 @@ export function Scanner({
             if (usable) show(true);
           }}
         >
-          <option value={-1}>{t("Pindai cepat", "Quick scan")}</option>
+          <option value={-1}>
+            {t("Papan tulis otomatis", "Automatic whiteboard")}
+          </option>
+          <option value={-2}>{t("Latihan cepat", "Quick practice")}</option>
           {topics(t).map((m, j) => (
             <option key={j} value={j}>
               {j + 1}. {m.name}
@@ -458,21 +468,38 @@ export function Scanner({
           ))}
         </select>
       </label>
-      {guided && (
-        <Board
-          key={topic + ":" + photo.length}
-          t={t}
-          i={topic}
-          detected={state === "found" ? label : ""}
-          profile={profile}
-          image={mask?.image ?? profile?.image ?? crop}
-          mask={mask}
-          share={share}
-        />
+      {boardMode && usable && (
+        <div ref={boardRef} hidden={!solid}>
+          <div className="boardJump">
+            <strong>
+              {t("Papan tulis", "Whiteboard")} · {topics(t)[boardTopic].name}
+            </strong>
+            <button
+              className="sel"
+              onClick={() =>
+                boardRef.current
+                  ?.querySelector(".chalk")
+                  ?.scrollIntoView({ block: "center" })
+              }
+            >
+              {t("Lihat langkah ↓", "View steps ↓")}
+            </button>
+          </div>
+          <Board
+            key={topic + ":" + photo.length}
+            t={t}
+            i={boardTopic}
+            detected={state === "found" ? label : ""}
+            profile={profile}
+            image={mask?.image ?? profile?.image ?? crop}
+            mask={mask}
+            share={share}
+          />
+        </div>
       )}
       <div className={guided ? "scanAgain" : "compare"}>
         <div>
-          {topic < 0 && usable && !question && (
+          {topic === -2 && usable && !question && (
             <div className="topics">
               <b>{t("Pilih materi", "Choose a topic")}</b>
               <div className="row">
@@ -651,7 +678,14 @@ export function Scanner({
               </>
             )}
             {state === "reading" && (
-              <span>{t("Memproses foto…", "Processing photo…")}</span>
+              <span>
+                {boardMode
+                  ? t(
+                      "Menyiapkan model dan papan tulis…",
+                      "Preparing the model and whiteboard…",
+                    )
+                  : t("Memproses foto…", "Processing photo…")}
+              </span>
             )}
             {usable && (
               <button onClick={() => show(!solid)}>
@@ -660,7 +694,9 @@ export function Scanner({
                   ? photo
                     ? t("Foto", "Photo")
                     : t("Ilustrasi", "Illustration")
-                  : "3D"}
+                  : boardMode
+                    ? t("Buka papan tulis", "Open whiteboard")
+                    : "3D"}
               </button>
             )}
           </div>
@@ -702,7 +738,7 @@ export function Scanner({
             )}
           </small>
         </div>
-        {!guided && (
+        {(!boardMode || !usable) && (
           <section className="panel">
             {state === "reading" ? (
               <p role="status">
@@ -997,7 +1033,7 @@ export function Scanner({
           </section>
         )}
       </div>
-      {topic < 0 && history.length > 0 && (
+      {topic === -2 && history.length > 0 && (
         <details>
           <summary>
             {t("Riwayat saya", "My history")} · {history.length}

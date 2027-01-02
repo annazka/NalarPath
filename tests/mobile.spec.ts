@@ -16,7 +16,10 @@ test("Mobile camera, manual shape and touch controls", async ({ page }) => {
   const tap = async (name: string) =>
     page.getByRole("button", { name, exact: true }).tap();
   await tap("Buka kamera");
+  test.setTimeout(45000);
   await tap("Ambil foto");
+  await expect(page.locator(".chalk")).toBeVisible({ timeout: 25000 });
+  await page.locator(".subject select").selectOption("-2");
   await tap("Tabung");
   const canvas = page.locator(".solid canvas");
   await expect(canvas).toBeVisible({ timeout: 10000 });
@@ -133,6 +136,8 @@ test("One photo creates a rotating model with interactive lessons", async ({
   await take(0);
   const canvas = page.locator(".solid canvas");
   await expect(canvas).toBeVisible({ timeout: 25000 });
+  await expect(page.locator(".chalk")).toBeVisible();
+  await page.locator(".subject select").selectOption("-2");
   await tap("Persegi panjang");
   const before = await canvas.screenshot();
   await tap("Putar 360°");
@@ -208,6 +213,8 @@ test("Guided mobile camera uses a single shot and releases the video tracks", as
   await expect(page.locator("dialog canvas")).toBeVisible();
   await page.locator("dialog button.primary").tap();
   await expect(page.locator(".solid canvas")).toBeVisible();
+  await expect(page.locator(".chalk")).toBeVisible();
+  await page.locator(".subject select").selectOption("-2");
   await tap("Try a question");
   await expect(page.locator(".lesson")).toHaveCount(0);
   await expect(page.locator(".measure")).toBeHidden();

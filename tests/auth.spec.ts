@@ -76,9 +76,9 @@ for (const width of [360, 1440])
       ).toBeLessThanOrEqual(width);
       await click("Pindai");
       await click("Coba contoh");
-      await click("3D");
+      await expect(p.locator(".chalk")).toBeVisible();
       await expect(p.locator(".solid canvas")).toBeVisible();
       await click("Lanjut");
-      await expect(p.locator(".lesson")).toContainText("2/3");
+      await expect(p.locator(".chalk")).toContainText("2/4");
     },
   );
