@@ -60,7 +60,7 @@ export default function Dashboard({
             {name}!
           </h1>
           <p>
-            {t("Pilih rute belajarmu hari ini.", "Pick a route for today.")}
+            {t("Benda apa yang ingin kamu pelajari?", "What would you like to scan today?")}
           </p>
         </div>
         <dl className="dash-activity">
@@ -76,6 +76,8 @@ export default function Dashboard({
           ))}
         </dl>
       </div>
+      <LensIntro t={t} open={open} />
+      <Catalog t={t} pick={pickTopic} />
       {current.active && (
         <section className="resume">
           <div>
@@ -137,8 +139,6 @@ export default function Dashboard({
           );
         })}
       </div>
-      <LensIntro t={t} open={open} />
-      <Catalog t={t} pick={pickTopic} />
       <section className="invite">
         <div>
           <h2>

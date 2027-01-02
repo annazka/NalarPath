@@ -12,11 +12,11 @@ Siswa SD sampai SMA di Indonesia, terutama kelas VII–IX yang bisa menghitung p
 
 ## Product Purpose
 
-NalarPath menelusuri jawaban keliru sampai ke langkah tertentu, melatih langkah itu dengan gambar, lalu mengujinya dengan soal baru. Berhasil bila siswa bisa menjelaskan langkah yang berubah dan menyelesaikan soal setara tanpa bantuan.
+NalarPath membantu siswa belajar matematika dari benda sehari-hari. Siswa memotret benda, memeriksa model 3D, memasukkan ukuran dan mengikuti perhitungan di papan tulis sebelum mencoba soal sendiri. Latihan diagnosis membantu siswa menelusuri kesalahan dan mencoba lagi.
 
 ## Positioning
 
-Jawaban yang sama bisa memicu bantuan yang berbeda, karena yang diperiksa adalah bukti cara berpikirnya.
+Satu foto menjadi titik awal untuk menjelajahi 16 materi. Model memperkirakan sisi tersembunyi. Siswa memasukkan ukuran untuk perhitungan.
 
 ## Operating Context
 

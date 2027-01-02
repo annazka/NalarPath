@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ScanPreview } from "./lens";
+import { Camera, ArrowDown, ArrowRight } from "lucide-react";
 import { diagnose, learners, material, parse, type T } from "./content";
 import { topics } from "./course";
 import { Mark } from "./brand";
@@ -34,14 +35,17 @@ function Reel({ lang, t }: { lang: string; t: T }) {
     const video = ref.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let auto = !reduced.matches;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < 0.5) {
-        video.pause();
-      } else if (auto && !reduced.matches) {
-        auto = false;
-        video.play().catch(() => {});
-      }
-    }, {threshold: [0, 0.5]});
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < 0.5) {
+          video.pause();
+        } else if (auto && !reduced.matches) {
+          auto = false;
+          video.play().catch(() => {});
+        }
+      },
+      { threshold: [0, 0.5] },
+    );
     const onMotion = () => {
       if (reduced.matches) {
         auto = false;
@@ -189,7 +193,8 @@ export default function Landing({
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
-  const start = root + (signed ? "dashboard/" : "signup/");
+  const start = root + (signed ? "scan/" : "login/?next=scan");
+  const [preview, setPreview] = useState(false);
   const dashboard = t("Buka dashboard", "Open dashboard");
   const m = material(t);
   const scenes = [
@@ -297,108 +302,59 @@ export default function Landing({
 
       <main>
         <section className="lp-hero lp-wrap">
-          <h1 className="lp-title">
-            <span className="lp-lead">
-              {t(
-                "Dua siswa menjawab Rp140.000.",
-                "Two students answered Rp140,000.",
-              )}
-            </span>
-            <span className="lp-main">
-              {en ? "Same wrong answer," : "Jawaban salahnya sama,"}{" "}
-              <mark>
-                {en ? "different wrong turn." : "salah beloknya beda."}
-              </mark>
-            </span>
-          </h1>
-          <div className="lp-intro">
-            <p>
-              {t(
-                "Pilih rute siswa A atau B. Temukan letak kesalahannya, pelajari lewat gambar, lalu coba soal baru.",
-                "Pick student A or B. See where each went wrong, work through a visual example, then try a new problem.",
-              )}
-            </p>
-            <div className="lp-actions">
-              <a className="lp-cta" href={start}>
-                {signed ? dashboard : t("Mulai belajar", "Start learning")}
-                <ArrowRight />
-              </a>
-              <a className="lp-ghost" href="#video">
-                {t("Tonton 15 detik", "Watch 15 seconds")}
-                <ArrowDown />
-              </a>
+          <div>
+            <h1 className="lp-title">
+              {t("Pindai benda.", "Scan an object.")}{" "}
+              <mark>{t("Belajar matematika.", "Learn the math.")}</mark>
+            </h1>
+            <div className="lp-intro">
+              <p>
+                {t(
+                  "Foto kaleng, buku, atau bola. Putar model 3D, masukkan ukuran, lalu ikuti hitungannya di papan tulis dan coba soal sendiri.",
+                  "Take a photo of a can, book or ball. Rotate the 3D model, enter your measurements and follow the whiteboard steps before trying a problem yourself.",
+                )}
+              </p>
+              <div className="lp-actions">
+                <a className="lp-cta" href={start}>
+                  <Camera />
+                  {t("Pindai benda", "Scan an object")}
+                </a>
+                <button
+                  type="button"
+                  className="lp-ghost"
+                  aria-pressed={preview}
+                  onClick={() => setPreview(!preview)}
+                >
+                  {preview
+                    ? t("Lihat kaleng", "Show can")
+                    : t("Coba 3D", "Try 3D")}
+                  <ArrowRight />
+                </button>
+              </div>
             </div>
-          </div>
-          <RouteMap t={t} />
-        </section>
-
-        <section className="lp-reel" id="video">
-          <div className="lp-wrap">
-            <h2>
-              {t("Semua fitur dalam 15 detik", "Every feature in 15 seconds")}
-            </h2>
-            <p>
+            <small className="scanHint">
               {t(
-                "Tanpa suara, disusun dari layar aplikasi yang sebenarnya.",
-                "Silent, and built from the app’s real screens.",
+                "Foto diproses di perangkatmu. Sisi tersembunyi diperkirakan.",
+                "Photos stay on your device. Hidden sides are estimated.",
               )}
-            </p>
-            <Reel lang={lang} t={t} />
-            <ol className="vh">
-              {scenes.map((scene) => (
-                <li key={scene}>{scene}</li>
-              ))}
-            </ol>
+            </small>
+          </div>
+          <div className="scanSample">
+            {preview ? (
+              <ModelDemo t={t} />
+            ) : (
+              <ScanPreview t={t} onClick={() => setPreview(true)} />
+            )}
           </div>
         </section>
 
         <section className="lp-lines lp-wrap" id="fitur">
           <h2>
             {t(
-              "Setiap cara berpikir punya rute. Kami bantu menelusurinya.",
-              "Every way of thinking has a route. We help you trace it.",
+              "Dari satu foto ke 16 materi matematika.",
+              "One photo. 16 ways to explore maths.",
             )}
           </h2>
-
-          <article className="lp-line lp-green">
-            <div className="lp-copy">
-              <h3>
-                {t(
-                  "Temukan langkah yang perlu diperiksa",
-                  "Find the step worth checking",
-                )}
-              </h3>
-              <p>
-                {t(
-                  "Jawab satu soal, ceritakan caramu, lalu dua pemeriksaan singkat. Peta langkah menunjukkan yang sudah sesuai dan yang perlu diperiksa, beserta buktinya. Tidak setuju? Pilih “Cara saya berbeda”.",
-                  "Answer one problem, share your method, then take two short checks. The reasoning map shows what holds up and what to revisit, with the evidence. Disagree? Choose “I used another method”.",
-                )}
-              </p>
-              <ul className="lp-tags">
-                {m.map((topic) => (
-                  <li key={topic.name}>
-                    {topic.grade} · {topic.name}
-                  </li>
-                ))}
-              </ul>
-              <Stations t={t} />
-            </div>
-            <div className="lp-demo lp-map-sample">
-              <h4>{t("Peta langkah Siswa B", "Student B’s reasoning map")}</h4>
-              <StageList
-                t={t}
-                i={1}
-                answers={learners[1]}
-                path={diagnose(1, learners[1])}
-              />
-              <small>
-                {t(
-                  "Berdasarkan satu soal ini saja.",
-                  "Based on this problem only.",
-                )}
-              </small>
-            </div>
-          </article>
 
           <article className="lp-line lp-blue">
             <div className="lp-copy">
@@ -452,6 +408,46 @@ export default function Landing({
             </div>
           </article>
 
+          <article className="lp-line lp-green">
+            <div className="lp-copy">
+              <h3>
+                {t(
+                  "Temukan langkah yang perlu diperiksa",
+                  "Find the step worth checking",
+                )}
+              </h3>
+              <p>
+                {t(
+                  "Jawab satu soal, ceritakan caramu, lalu dua pemeriksaan singkat. Peta langkah menunjukkan yang sudah sesuai dan yang perlu diperiksa, beserta buktinya. Tidak setuju? Pilih “Cara saya berbeda”.",
+                  "Answer one problem, share your method, then take two short checks. The reasoning map shows what holds up and what to revisit, with the evidence. Disagree? Choose “I used another method”.",
+                )}
+              </p>
+              <ul className="lp-tags">
+                {m.map((topic) => (
+                  <li key={topic.name}>
+                    {topic.grade} · {topic.name}
+                  </li>
+                ))}
+              </ul>
+              <Stations t={t} />
+            </div>
+            <div className="lp-demo lp-map-sample">
+              <h4>{t("Peta langkah Siswa B", "Student B’s reasoning map")}</h4>
+              <StageList
+                t={t}
+                i={1}
+                answers={learners[1]}
+                path={diagnose(1, learners[1])}
+              />
+              <small>
+                {t(
+                  "Berdasarkan satu soal ini saja.",
+                  "Based on this problem only.",
+                )}
+              </small>
+            </div>
+          </article>
+
           <article className="lp-line lp-violet">
             <div className="lp-copy">
               <h3>{t("Catatanmu jadi kuis", "Your notes become a quiz")}</h3>
@@ -486,6 +482,26 @@ export default function Landing({
           </article>
         </section>
 
+        <section className="lp-reel" id="video">
+          <div className="lp-wrap">
+            <h2>
+              {t("Semua fitur dalam 15 detik", "Every feature in 15 seconds")}
+            </h2>
+            <p>
+              {t(
+                "Tanpa suara, disusun dari layar aplikasi yang sebenarnya.",
+                "Silent, and built from the app’s real screens.",
+              )}
+            </p>
+            <Reel lang={lang} t={t} />
+            <ol className="vh">
+              {scenes.map((scene) => (
+                <li key={scene}>{scene}</li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
         <section className="lp-stories" id="contoh">
           <div className="lp-wrap">
             <h2>
@@ -497,20 +513,43 @@ export default function Landing({
                 "Illustrative data. Pick a student, then move the discounts yourself.",
               )}
             </p>
+            <RouteMap t={t} />
             <Learners t={t} />
           </div>
         </section>
 
         <section className="lp-facts lp-wrap">
-          <h2>
-            {t("Yang bisa kamu coba hari ini", "What you can try today")}
-          </h2>
+          <h2>{t("Yang bisa kamu coba hari ini", "What you can try today")}</h2>
           <dl>
             {[
-              ["16", t("materi benda nyata di papan tulis", "real-world whiteboard topics")],
-              ["3", t("rute diagnosis untuk SD, SMP, dan SMA", "diagnosis routes for primary to high school")],
-              ["8", t("perhentian dari soal awal sampai ringkasan", "stops from first answer to report")],
-              ["10", t("soal isian maksimal dari satu materi unggahan", "fill-in questions at most from one upload")],
+              [
+                "16",
+                t(
+                  "materi benda nyata di papan tulis",
+                  "real-world whiteboard topics",
+                ),
+              ],
+              [
+                "3",
+                t(
+                  "rute diagnosis untuk SD, SMP, dan SMA",
+                  "diagnosis routes for primary to high school",
+                ),
+              ],
+              [
+                "8",
+                t(
+                  "perhentian dari soal awal sampai ringkasan",
+                  "stops from first answer to report",
+                ),
+              ],
+              [
+                "10",
+                t(
+                  "soal isian maksimal dari satu materi unggahan",
+                  "fill-in questions at most from one upload",
+                ),
+              ],
             ].map(([value, label]) => (
               <div key={value}>
                 <dt>{value}</dt>
@@ -559,12 +598,12 @@ export default function Landing({
             </svg>
             <h2>
               {t(
-                "Temukan langkah yang membuatmu ragu.",
-                "Find the step that trips you up.",
+                "Benda apa yang akan kamu pindai?",
+                "What will you scan first?",
               )}
             </h2>
             <a className="lp-cta" href={start}>
-              {signed ? dashboard : t("Buat akunmu", "Create your account")}
+              {t("Mulai memindai", "Start scanning")}
               <ArrowRight />
             </a>
           </div>

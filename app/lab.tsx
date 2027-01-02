@@ -378,6 +378,7 @@ export default function Lab({
                 className={(!v ? active : view === v) ? "sel" : ""}
                 onClick={() => {
                   P(0);
+                  if (v === "scan") pick(-1);
                   nav(v);
                 }}
               >

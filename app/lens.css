@@ -590,3 +590,22 @@
     display: none !important;
   }
 }
+.intro.lensIntro {
+  margin-top: 20px;
+}
+.lensIntro .lensArt {
+  min-height: 340px;
+}
+@media (max-width: 760px) {
+  .lensIntro .lensArt {
+    min-height: 265px;
+    margin-top: 0;
+  }
+  .lensIntro .row {
+    gap: 4px;
+  }
+  .lensIntro .row button {
+    padding: 8px;
+    font-size: 13px;
+  }
+}

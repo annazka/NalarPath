@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { test as student } from "./student";
 
 for (const [lang, start, learner, practice] of [
-  ["id", "Mulai belajar", "Siswa B", "Menghitung sepersepuluh"],
-  ["en", "Start learning", "Student B", "Calculating one tenth"],
+  ["id", "Pindai benda", "Siswa B", "Menghitung sepersepuluh"],
+  ["en", "Scan an object", "Student B", "Calculating one tenth"],
 ])
   test("landing shows off every feature · " + lang, async ({ page }) => {
     const errors: string[] = [];
@@ -13,8 +13,14 @@ for (const [lang, start, learner, practice] of [
     await expect(page.locator("body")).not.toContainText("MathLens");
     await expect(page.getByRole("link", { name: start })).toHaveAttribute(
       "href",
-      "/" + lang + "/signup/",
+      "/" + lang + "/login/?next=scan",
     );
+    const hero = page.locator(".lp-hero");
+    await hero.locator(".lp-ghost").click();
+    await expect(hero.locator(".solid canvas")).toBeVisible();
+    await hero.locator(".lp-steps button").last().click();
+    await expect(hero.locator(".lp-formula")).toContainText("339.29");
+    await hero.locator(".lp-ghost").click();
     for (const id of ["video", "fitur", "contoh", "faq"])
       await expect(page.locator("#" + id)).toBeAttached();
 
@@ -23,7 +29,7 @@ for (const [lang, start, learner, practice] of [
     await expect(map).toHaveAttribute("data-focus", "b");
     await expect(map.locator(".map-story b")).toHaveText(practice);
 
-    const stories = page.locator("#contoh");
+    const stories = page.locator("#contoh .lp-learners");
     await stories.getByRole("button", { name: learner }).click();
     await expect(stories.locator(".bar i")).toHaveCount(10);
 

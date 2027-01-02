@@ -8,14 +8,20 @@ for (const width of [360, 1440])
       await p.setViewportSize({ width, height: 800 });
       await p.goto("/");
       await expect(p).toHaveURL(/\/en\/$/);
-      await expect(p.getByText("Start learning")).toBeVisible();
+      await expect(
+        p.locator(".lp-hero .lp-cta").filter({ hasText: "Scan an object" }),
+      ).toBeVisible();
       await p.getByRole("link", { name: "ID", exact: true }).click();
-      await expect(p.getByText("Mulai belajar")).toBeVisible();
+      await expect(
+        p.locator(".lp-hero .lp-cta").filter({ hasText: "Pindai benda" }),
+      ).toBeVisible();
       await expect(p.locator(".scanner,.cards")).toHaveCount(0);
       await p.screenshot({
         path: "test-results/landing" + width + ".png",
         fullPage: true,
       });
+      await p.locator(".lp-hero .lp-cta").click();
+      await expect(p).toHaveURL(/\/id\/login\/\?next=scan$/);
       expect((await p.request.get("/id/guru/")).status()).toBe(404);
       for (const route of [
         "dashboard",
@@ -54,6 +60,10 @@ for (const width of [360, 1440])
       await expect(p.locator("nav")).not.toContainText("Guru");
       const click = (name: string) =>
         p.getByRole("button", { name, exact: true }).click();
+      const scan = p.locator(".lensIntro .primary");
+      await expect(scan).toBeInViewport({ ratio: 1 });
+      await scan.click();
+      await expect(p.locator(".scanner")).toBeVisible();
       await click("Bandingkan");
       await expect(p.locator(".compare")).not.toHaveCount(0);
       await click("Materiku");

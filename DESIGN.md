@@ -1,7 +1,7 @@
 # NalarPath design
 
 ## Identity
-A bright transit map for student reasoning. The public example branches from a single price into two simulated student routes and a worked solution. On the dashboard and in practice, eight stations show the active step. Keep examples explicitly labelled and separate from saved student activity.
+Lead with a familiar object students can scan. Pair the camera action with a can and its dimensions on both the landing page and dashboard. Let visitors explore a sample cylinder before signing in. Keep the reasoning map and practice examples separate from saved student activity.
 
 ## Typography and colour
 Bricolage Grotesque Variable sets headings. Plus Jakarta Sans Variable sets body text, controls and diagram labels. Use navy #122240 on white or pale blue #edf2fb. Green #00704f identifies primary actions. Blue #2458e6 and orange #e4601d distinguish A and B. Green #0a9b6d traces the correct route. Keep letters, labels and a visible selection state alongside colour. Gold #ffc533 underlines the key contrast in the headline.

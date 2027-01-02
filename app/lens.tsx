@@ -35,13 +35,13 @@ export function LensIntro({ t, open }: { t: T; open: (mode: string) => void }) {
     <section className="intro lensIntro">
       <div>
         <h2>
-          {t("Temukan matematika", "Discover math")}{" "}
-          <em>{t("di sekitarmu.", "all around you.")}</em>
+          {t("Pindai benda.", "Scan an object.")}{" "}
+          <em>{t("Pelajari bentuknya.", "Explore its shape.")}</em>
         </h2>
         <p>
           {t(
-            "Foto benda sehari-hari, pelajari bentuknya, lalu coba soal dari ukuran yang kamu masukkan.",
-            "Photograph everyday objects, explore their shapes, and solve problems using your measurements.",
+            "Ambil satu foto atau unggah dari galeri. Putar model 3D, masukkan ukuran, lalu ikuti perhitungan di papan tulis.",
+            "Take one photo or upload it from your gallery. Rotate the 3D model, enter your measurements and follow the whiteboard steps.",
           )}
         </p>
         <div className="row">
@@ -55,21 +55,26 @@ export function LensIntro({ t, open }: { t: T; open: (mode: string) => void }) {
           </button>
         </div>
       </div>
-      <button
-        onClick={() => open("example")}
-        className="lensArt"
-        aria-label={t("Buka contoh tabung", "Open cylinder example")}
-      >
-        <span className="lensTag">
-          <ScanLine />
-          {t("Tabung", "Cylinder")}
-        </span>
-        <Can />
-        <span className="dimension">12 cm</span>
-        <span className="diameter">6 cm</span>
-        <span className="lensFormula">V = πr²h</span>
-      </button>
+      <ScanPreview t={t} onClick={() => open("example")} />
     </section>
+  );
+}
+export function ScanPreview({ t, onClick }: { t: T; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="lensArt"
+      aria-label={t("Buka contoh tabung", "Open cylinder example")}
+    >
+      <span className="lensTag">
+        <ScanLine />
+        {t("Tabung", "Cylinder")}
+      </span>
+      <Can />
+      <span className="dimension">12 cm</span>
+      <span className="diameter">6 cm</span>
+      <span className="lensFormula">V = πr²h</span>
+    </button>
   );
 }
 const round = (v: number) => Number(v.toFixed(2));

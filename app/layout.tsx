@@ -4,7 +4,7 @@ import "./style.css";
 import "./lens.css";
 export const metadata = {
   title: "NalarPath",
-  description: "Trace a math answer back to the step worth checking.",
+  description: "Turn a photo of an everyday object into a 3D math lesson with a step-by-step whiteboard and practice questions.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
