@@ -1,3 +1,5 @@
+import { relief } from "./relief";
+import type { Silhouette } from "./silhouette";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -5,6 +7,8 @@ import type { T } from "./content";
 
 import type { Profile } from "./profile";
 type ModelProps = {
+  depthPercent: number;
+  silhouette: Silhouette | null;
   profile: Profile | null;
   shape: number;
   a: number;
@@ -71,10 +75,19 @@ function revolve(profile: Profile) {
   return geometry;
 }
 
-export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
+export default function Solid({
+  depthPercent,
+  silhouette,
+  shape,
+  a,
+  b,
+  image,
+  t,
+  profile,
+}: ModelProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{
-    resize: (x: number, y: number) => void;
+    resize: (x: number, y: number, depthPercent: number) => void;
     reset: () => void;
     toggle: () => void;
   }>(null);
@@ -92,10 +105,11 @@ export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
     setFailed(false);
     setGrid(false);
     const scene = new THREE.Scene();
-    const camera = profile
+    const custom = profile || silhouette;
+    const camera = custom
       ? new THREE.OrthographicCamera(-1.9, 1.9, 1.9, -1.9, 0.01, 200)
       : new THREE.PerspectiveCamera(40, 1, 0.01, 200);
-    camera.position.set(profile ? 0 : 0.85, profile ? 0 : 1.3, 6.5);
+    camera.position.set(custom ? 0 : 0.85, custom ? 0 : 1.3, 6.5);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     container.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -105,13 +119,17 @@ export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
     controls.minZoom = 0.5;
     controls.maxZoom = 5;
     controls.saveState();
-    const geometry = profile ? revolve(profile) : buildGeometry(shape);
-    if (!profile) projectImage(geometry, shape);
+    const geometry = silhouette
+      ? relief(silhouette, shape)
+      : profile
+        ? revolve(profile)
+        : buildGeometry(shape);
+    if (!custom) projectImage(geometry, shape);
     const texture = image
-      ? new THREE.CanvasTexture(profile?.image ?? image)
+      ? new THREE.CanvasTexture(silhouette?.image ?? profile?.image ?? image)
       : null;
     if (texture) texture.colorSpace = THREE.SRGBColorSpace;
-    const surface = profile
+    const surface = custom
       ? new THREE.MeshBasicMaterial({ map: texture })
       : new THREE.MeshStandardMaterial({
           map: texture,
@@ -119,11 +137,11 @@ export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
           roughness: 0.75,
         });
     const mesh = new THREE.Mesh(geometry, surface);
-    const edges = profile
+    const edges = custom
       ? new THREE.BufferGeometry()
       : new THREE.EdgesGeometry(geometry, 25);
     const lines = new THREE.LineBasicMaterial({ color: 0x074b41 });
-    if (!profile) mesh.add(new THREE.LineSegments(edges, lines));
+    if (!custom) mesh.add(new THREE.LineSegments(edges, lines));
     const wireMaterial = new THREE.MeshBasicMaterial({
       wireframe: true,
       color: 0x006c55,
@@ -148,10 +166,20 @@ export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
     size();
     let base = 0;
     view.current = {
-      resize(x, y) {
+      resize(x, y, depthPercent) {
         const scale = dimensions(shape, x, y);
-        const extent =
-          shape === 1
+        if (silhouette) {
+          const aspect = silhouette.image.height / silhouette.image.width;
+          const width = shape === 3 ? x : 2 * x;
+          const height = shape === 0 || shape === 3 ? y : width * aspect;
+          const depth =
+            Math.min(width, height) *
+            (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
+          scale.set(width, height, (depth * depthPercent) / 100);
+        }
+        const extent = silhouette
+          ? Math.max(scale.x, scale.y) / 2
+          : shape === 1
             ? x
             : shape === 2
               ? x
@@ -191,10 +219,10 @@ export default function Solid({ shape, a, b, image, t, profile }: ModelProps) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [shape, image, profile]);
+  }, [shape, image, profile, silhouette]);
   useEffect(() => {
-    view.current?.resize(a, b);
-  }, [a, b, shape, image, profile]);
+    view.current?.resize(a, b, depthPercent);
+  }, [a, b, shape, image, profile, silhouette, depthPercent]);
   return (
     <div className="modelView">
       <div

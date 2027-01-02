@@ -1,3 +1,5 @@
+import { Cutout } from "./cutout";
+import { segment, type Silhouette } from "./silhouette";
 import { traceProfile, type Profile } from "./profile";
 import { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -86,6 +88,10 @@ export function Scanner({
     [b, B] = useState(12),
     [solid, show] = useState(false);
   const [state, setState] = useState(mode === "example" ? "example" : "ready");
+  const [editing, setEditing] = useState(false);
+  const [depth, setDepth] = useState(100);
+  const original = useRef<HTMLCanvasElement>(null);
+  const [mask, setMask] = useState<Silhouette | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [useOutline, setUseOutline] = useState(true);
   const outline = shape === 0 && useOutline ? profile : null;
@@ -129,7 +135,7 @@ export function Scanner({
     const estimate = aspect * (n === 0 ? 6 : 8);
     B(
       aspect && (n === 0 || n === 3)
-        ? Math.max(1, Math.min(50, Math.round(estimate * 2) / 2))
+        ? Math.max(1, Math.min(50, Math.round(estimate * 10) / 10))
         : 12,
     );
   }
@@ -166,8 +172,10 @@ export function Scanner({
   async function capture(file?: File) {
     const ticket = ++generation.current;
     setState("reading");
+    setDepth(100);
     setCrop(null);
     setProfile(null);
+    setMask(null);
     setUseOutline(true);
     choose(0, null);
     show(false);
@@ -197,9 +205,27 @@ export function Scanner({
         .drawImage(source, 0, 0, canvas.width, canvas.height);
       if (file) (source as ImageBitmap).close();
       stop();
+      original.current = canvas;
       setPhoto(canvas.toDataURL("image/jpeg", 0.86));
       try {
-        const found = await recognize(canvas);
+        const found = await recognize(canvas).catch(() => undefined);
+        if (ticket !== generation.current) return;
+        const traced =
+          found?.shape === 0 && found.label !== "cup"
+            ? traceProfile(canvas, found.box)
+            : null;
+        const silhouette = traced ? null : await segment(canvas);
+        if (ticket !== generation.current) return;
+        if (silhouette) {
+          setMask(silhouette);
+          setCrop(silhouette.image);
+          setBox(silhouette.box);
+          choose(found?.shape ?? 3, silhouette.image);
+          setLabel(found?.label ?? "");
+          setState(found ? "found" : "manual");
+          show(true);
+          return;
+        }
         if (ticket !== generation.current) return;
         if (found) {
           const [left, top, w, h] = found.box;
@@ -213,7 +239,6 @@ export function Scanner({
           choose(found.shape, region);
           show(true);
           if (found.shape === 0) {
-            const traced = traceProfile(canvas, found.box);
             setProfile(traced);
             if (traced)
               B(Math.min(50, Math.max(1, Math.round(traced.aspect * 60) / 10)));
@@ -321,7 +346,7 @@ export function Scanner({
         type="range"
         min="1"
         max="50"
-        step={outline ? ".1" : ".5"}
+        step="0.1"
         value={v}
         onChange={(e) => set(+e.target.value)}
       />
@@ -341,6 +366,7 @@ export function Scanner({
             show(false);
             setCrop(null);
             setProfile(null);
+            setMask(null);
             setUseOutline(true);
             choose(0, null);
             setState("example");
@@ -365,6 +391,8 @@ export function Scanner({
                 a={question ? next : a}
                 b={b}
                 image={crop}
+                depthPercent={depth}
+                silhouette={question || !useOutline ? null : mask}
                 profile={question ? null : outline}
                 t={t}
               />
@@ -400,7 +428,7 @@ export function Scanner({
             ) : null}
             {usable && (
               <span className={solid ? "overlay modelLabel" : "overlay"}>
-                {outline && !question
+                {(outline || (mask && useOutline)) && !question
                   ? t("Profil 3D", "3D profile")
                   : names[shape]}{" "}
                 · {shape === 3 ? "p" : outline && !question ? "rₘₐₓ" : "r"} ={" "}
@@ -466,6 +494,29 @@ export function Scanner({
               </button>
             )}
           </div>
+          {usable && photo && !question && (
+            <button className="sel" onClick={() => setEditing(true)}>
+              {t("Perbaiki siluet", "Refine outline")}
+            </button>
+          )}
+          {editing && (
+            <Cutout
+              source={original.current}
+              current={mask}
+              t={t}
+              close={() => setEditing(false)}
+              apply={(m) => {
+                setProfile(null);
+                setMask(m);
+                setCrop(m.image);
+                setBox(m.box);
+                choose(shape, m.image);
+                setUseOutline(true);
+                show(true);
+                setEditing(false);
+              }}
+            />
+          )}
           {solid && (
             <small>
               {t(
@@ -518,7 +569,7 @@ export function Scanner({
           ) : !question ? (
             <>
               <b className="kicker">
-                {outline
+                {outline || (mask && useOutline)
                   ? t("Profil dari foto", "Photo profile")
                   : state === "found"
                     ? t("Saran AI", "AI suggestion") + " · " + label
@@ -549,7 +600,7 @@ export function Scanner({
                   "Adjust the sample dimensions to your measurements.",
                 )}
               </p>
-              {shape === 0 && profile && (
+              {(mask || (shape === 0 && profile)) && (
                 <div className="row">
                   <button
                     className={useOutline ? "sel" : ""}
@@ -561,9 +612,31 @@ export function Scanner({
                     className={!useOutline ? "sel" : ""}
                     onClick={() => setUseOutline(false)}
                   >
-                    {t("Tabung pembanding", "Compare cylinder")}
+                    {mask
+                      ? t("Bentuk pembanding", "Compare shape")
+                      : t("Tabung pembanding", "Compare cylinder")}
                   </button>
                 </div>
+              )}
+              {mask && useOutline && (
+                <label>
+                  {t("Kedalaman visual", "Visual depth")} · {depth}%
+                  <input
+                    type="range"
+                    min="15"
+                    max="300"
+                    value={depth}
+                    onChange={(e) => setDepth(+e.target.value)}
+                  />
+                </label>
+              )}
+              {mask && useOutline && (
+                <p>
+                  {t(
+                    "Kedalaman dan sisi belakang diperkirakan. Pilih bentuk pembanding untuk rumus dan soal.",
+                    "Depth and the back are estimated. Select a comparison shape for the formula and quiz.",
+                  )}
+                </p>
               )}
               {adjust(
                 outline ? t("Jari-jari maksimum", "Maximum radius") : first,
@@ -592,6 +665,12 @@ export function Scanner({
                       "Volume tabung pembanding",
                       "Comparison cylinder volume",
                     )}
+                  </p>
+                )}
+                {mask && (
+                  <p>
+                    {t("Bentuk pembanding", "Comparison shape")} ·{" "}
+                    {names[shape]}
                   </p>
                 )}
                 <b>{formulas[shape]}</b>

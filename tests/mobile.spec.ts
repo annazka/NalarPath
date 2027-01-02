@@ -62,3 +62,44 @@ test("Mobile permission denied still offers upload", async ({ page }) => {
   await expect(page.locator(".scanner [role=alert]")).toBeVisible();
   await expect(page.getByText("Unggah foto", { exact: true })).toBeVisible();
 });
+test("An uncategorized ring keeps its opening and supports touch editing", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  await page.goto("/id/scan/");
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 320;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.fillStyle = "#1946a3";
+    ctx.arc(160, 160, 130, 0, Math.PI * 2);
+    ctx.arc(160, 160, 65, 0, Math.PI * 2);
+    ctx.fill("evenodd");
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "ring.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(data, "base64"),
+    });
+  await expect(page.locator(".solid canvas")).toBeVisible({ timeout: 30000 });
+  await page.getByText("Perbaiki siluet").tap();
+  const editor = page.locator("dialog canvas");
+  const color = () =>
+    editor.evaluate(
+      (el: HTMLCanvasElement) =>
+        el.getContext("2d").getImageData(160, 160, 1, 1).data[0],
+    );
+  expect(await color()).toBeLessThan(100);
+  await page.getByText("Tambah", { exact: true }).tap();
+  await editor.tap();
+  expect(await color()).toBeGreaterThan(200);
+  await page.getByText("Urungkan").tap();
+  expect(await color()).toBeLessThan(100);
+  await page.getByText("Buat ulang 3D").tap();
+  await expect(page.locator(".solid canvas")).toBeVisible();
+});
