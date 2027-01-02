@@ -35,7 +35,18 @@ export default function Welcome({
     try {
       const r = await fetch("/api/school/", { method: "POST", body: form });
       if (!r.ok) {
-        setError((await r.json()).error || t("Coba lagi.", "Try again."));
+        const message = (await r.json()).error || "";
+        setError(
+          en
+            ? r.status === 503
+              ? "Service unavailable. Please try again later."
+              : message === "Nama sudah dipakai"
+                ? "Username already taken."
+                : message === "Nama atau sandi salah"
+                  ? "Incorrect username or password."
+                  : "Check your username and password and try again."
+            : message || "Coba lagi.",
+        );
         return;
       }
       location.replace(root + dest + "/");

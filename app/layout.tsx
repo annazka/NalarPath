@@ -3,12 +3,11 @@ import "./style.css";
 import "./lens.css";
 export const metadata = {
   title: "MathLens · Math Lab",
-  description:
-    "Temukan langkah yang membuatmu ragu dengan latihan matematika visual.",
+  description: "Explore everyday objects in 3D and learn math step by step.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

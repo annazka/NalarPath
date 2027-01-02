@@ -7,6 +7,9 @@ for (const width of [360, 1440])
       test.setTimeout(40000);
       await p.setViewportSize({ width, height: 800 });
       await p.goto("/");
+      await expect(p).toHaveURL(/\/en\/$/);
+      await expect(p.getByText("Start learning")).toBeVisible();
+      await p.getByRole("link", { name: "ID", exact: true }).click();
       await expect(p.getByText("Mulai belajar")).toBeVisible();
       await expect(p.locator(".scanner,.cards")).toHaveCount(0);
       await p.screenshot({
@@ -54,15 +57,13 @@ for (const width of [360, 1440])
       await click("Bandingkan");
       await expect(p.locator(".compare")).not.toHaveCount(0);
       await click("Materiku");
-      await p
-        .locator("input[type=file]")
-        .setInputFiles({
-          name: "notes.txt",
-          mimeType: "text/plain",
-          buffer: Buffer.from(
-            "Tabung adalah bangun ruang dengan dua alas lingkaran.",
-          ),
-        });
+      await p.locator("input[type=file]").setInputFiles({
+        name: "notes.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from(
+          "Tabung adalah bangun ruang dengan dua alas lingkaran.",
+        ),
+      });
       await click("Buat soal");
       await p.fill("[name=title]", "Geometri");
       await click("Simpan latihan");

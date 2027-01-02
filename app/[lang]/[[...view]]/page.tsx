@@ -40,6 +40,7 @@ export default async function Page({
   if (!user) redirect(base + "login/?next=" + path);
   return (
     <Lab
+      lang={lang}
       uid={Number(user.id)}
       name={String(user.name)}
       expires={Number(user.expires)}

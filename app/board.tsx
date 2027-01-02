@@ -1,3 +1,4 @@
+import { Handwriting } from "./handwriting";
 import { useState } from "react";
 import { topics, solve } from "./course";
 import type { T } from "./content";
@@ -109,10 +110,51 @@ export function Board({
     calc.answer +
     " " +
     calc.unit;
+  const [u, v, w] = data;
+  const f = (n: number) => Number(n.toFixed(6));
+  const square = u + "² = " + u + " × " + u + " = " + f(u * u);
+  const cube = u + "³ = " + u + " × " + u + " × " + u + " = " + f(u ** 3);
+  const product = u + " × " + v + " = " + f(u * v);
+  const working = [
+    opt === 0
+      ? square + "\n" + f(u * u) + " × " + v + " = " + f(u * u * v)
+      : opt === 1
+        ? "2 × " + u + " = " + f(2 * u)
+        : u + " + " + v + " = " + f(u + v),
+    opt ? "s = √" + f(u * u + v * v) + " ≈ " + f(Math.hypot(u, v)) : square,
+    opt ? square : cube,
+    opt
+      ? [f(u * v), f(u * w), f(v * w)].join(" + ") +
+        " = " +
+        f(u * v + u * w + v * w)
+      : product,
+    opt ? square : cube,
+    "½ × " + u + " × " + v + " = " + f((u * v) / 2),
+    opt ? u + " + " + v + " = " + f(u + v) : product + " cm²",
+    opt ? "2 × " + u + " = " + f(2 * u) : square,
+    "1 → Rp " + u + " · " + v + " → Rp " + f(u * v),
+    product + " cm",
+    u +
+      " × " +
+      v +
+      " ÷ 100 = " +
+      f((u * v) / 100) +
+      "\n" +
+      u +
+      " − " +
+      f((u * v) / 100) +
+      " = " +
+      f(u * (1 - v / 100)),
+    t("Neto", "Net") + " + " + v + " = " + u,
+    opt ? u + " mL = " + u + " cm³" : u + " mL = " + f(u / 1000) + " L",
+    opt ? v + " mm = " + f(v / 10) + " cm" : u + " g = " + f(u / 1000) + " kg",
+    data.join(" + ") + " = " + (u + v + w),
+    u + " ÷ " + v + " ≈ " + f(u / v),
+  ][i];
   const lines = [
-    [t("Catat data", "Record the data"), description],
+    [t("Catat data", "Record the data"), description.split(" · ").join("\n")],
     [t("Pilih rumus", "Choose a formula"), calc.formula],
-    [calc.why, calc.expression],
+    [calc.why, calc.expression + (working ? "\n" + working : "")],
     [t("Hasil akhir", "Final result"), final],
   ];
   function restart(active = false) {
@@ -267,7 +309,12 @@ export function Board({
                     <small>
                       {k + 1}. {why}
                     </small>
-                    <strong>{line}</strong>
+                    <Handwriting
+                      text={line}
+                      active={k === step}
+                      final={k === 3}
+                      t={t}
+                    />
                   </div>
                 ))}
               </div>

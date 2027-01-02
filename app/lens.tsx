@@ -1,3 +1,4 @@
+import { Handwriting } from "./handwriting";
 import { Board } from "./board";
 import { topics } from "./course";
 import { Cutout } from "./cutout";
@@ -590,7 +591,7 @@ export function Scanner({
               </small>
               <div aria-live="polite">
                 <b>{steps[step][0]}</b>
-                <div>{steps[step][1]}</div>
+                <Handwriting text={steps[step][1]} final={step === 2} t={t} />
               </div>
               <div className="row">
                 <button disabled={!step} onClick={() => setStep(step - 1)}>

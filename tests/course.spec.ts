@@ -99,6 +99,7 @@ for (const width of [360, 1440])
         ).toBe(false);
         await click("Lanjut");
         await expect(p.locator(".ink")).toContainText("Hasil akhir");
+        await expect(p.locator(".chalk .handwriting > svg")).toHaveCount(4);
         expect(
           await p.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(width);

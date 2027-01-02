@@ -47,15 +47,17 @@ const cases = [
   { ...blank, first: "140000", method: 3, base: 2, calc: "12000" },
 ];
 export default function Lab({
+  lang,
   uid,
   name,
   expires,
 }: {
+  lang: string;
   uid: number;
   name: string;
   expires: number;
 }) {
-  const [en, E] = useState(false),
+  const [en, E] = useState(lang === "en"),
     [view, V] = useState(""),
     [s, S] = useState<Session>(blank),
     [ready, R] = useState(false),
