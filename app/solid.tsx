@@ -1,3 +1,4 @@
+import { reconstruct } from "./hull";
 import { relief } from "./relief";
 import type { Silhouette } from "./silhouette";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +8,8 @@ import type { T } from "./content";
 
 import type { Profile } from "./profile";
 type ModelProps = {
+  views?: Silhouette[];
+  step?: number;
   depthPercent: number;
   silhouette: Silhouette | null;
   profile: Profile | null;
@@ -76,6 +79,8 @@ function revolve(profile: Profile) {
 }
 
 export default function Solid({
+  views,
+  step,
   depthPercent,
   silhouette,
   shape,
@@ -85,9 +90,11 @@ export default function Solid({
   t,
   profile,
 }: ModelProps) {
+  const guide = useRef<SVGSVGElement>(null);
+  const [fallback, setFallback] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{
-    resize: (x: number, y: number, depthPercent: number) => void;
+    resize: (x: number, y: number, depthPercent: number, step?: number) => void;
     reset: () => void;
     toggle: () => void;
   }>(null);
@@ -119,14 +126,20 @@ export default function Solid({
     controls.minZoom = 0.5;
     controls.maxZoom = 5;
     controls.saveState();
-    const geometry = silhouette
-      ? relief(silhouette, shape)
-      : profile
-        ? revolve(profile)
-        : buildGeometry(shape);
+    const hull = views ? reconstruct(views) : null;
+    setFallback(!!views && !hull);
+    const geometry = hull
+      ? hull.geometry
+      : silhouette
+        ? relief(silhouette, shape)
+        : profile
+          ? revolve(profile)
+          : buildGeometry(shape);
     if (!custom) projectImage(geometry, shape);
     const texture = image
-      ? new THREE.CanvasTexture(silhouette?.image ?? profile?.image ?? image)
+      ? new THREE.CanvasTexture(
+          hull?.atlas ?? silhouette?.image ?? profile?.image ?? image,
+        )
       : null;
     if (texture) texture.colorSpace = THREE.SRGBColorSpace;
     const surface = custom
@@ -154,7 +167,91 @@ export default function Solid({
     const light = new THREE.DirectionalLight(0xffffff, 1.8);
     light.position.set(-3, 5, 5);
     scene.add(mesh, light, new THREE.HemisphereLight(0xffffff, 0xdaf3e9, 1.9));
-    const render = () => renderer.render(scene, camera);
+    let lesson: number | undefined,
+      horizontal = 0,
+      vertical = 0;
+    const render = () => {
+      renderer.render(scene, camera);
+      const svg = guide.current;
+      if (!svg || lesson === undefined) return;
+      const rect = shape === 3,
+        cylinder = shape === 0;
+      const w = mesh.scale.x * (silhouette || rect ? 0.5 : 1);
+      const h = mesh.scale.y * (silhouette || rect || cylinder ? 0.5 : 1);
+      const project = (x: number, y: number, z = 0) => {
+        const p = new THREE.Vector3(x, y, z).project(camera);
+        return [160 + 160 * p.x, 160 - 160 * p.y];
+      };
+      const path = (pts: number[][]) =>
+        "M" + pts.map((p) => p.join(",")).join("L");
+      const circle = (y: number, flat: boolean) =>
+        Array.from({ length: 65 }, (_, i) => {
+          const angle = (i * Math.PI) / 32;
+          return project(
+            w * Math.cos(angle),
+            y + (flat ? w * Math.sin(angle) : 0),
+            flat ? 0 : w * Math.sin(angle),
+          );
+        });
+      const [area, ruler, tag, label] = Array.from(svg.children);
+      const upright = (rect && lesson === 1) || (cylinder && lesson === 2);
+      const full = lesson === 0;
+      const y = cylinder && lesson === 1 ? -h : 0;
+      const start = upright
+        ? project(w, -h)
+        : project(full || rect ? -w : 0, y);
+      const end = upright ? project(w, h) : project(w, y);
+      const length = upright ? vertical : horizontal * (full && !rect ? 2 : 1);
+      let outline = "";
+      if (lesson > 0) {
+        if (rect)
+          outline =
+            path([
+              project(-w, h),
+              project(w, h),
+              project(w, -h),
+              project(-w, -h),
+            ]) + "Z";
+        else if (cylinder)
+          outline =
+            path(circle(-h, false)) +
+            (lesson === 2
+              ? path(circle(h, false)) +
+                path([project(-w, -h), project(-w, h)]) +
+                path([project(w, -h), project(w, h)])
+              : "");
+        else
+          outline =
+            path(circle(0, true)) +
+            (shape === 1 && lesson === 2 ? path(circle(0, false)) : "");
+      }
+      area.setAttribute("d", outline);
+      let d = path([start, end]);
+      const dx = end[0] - start[0],
+        dy = end[1] - start[1],
+        dist = Math.hypot(dx, dy) || 1;
+      const interval = length > 25 ? 5 : 1;
+      for (let i = 0; i <= length; i += interval) {
+        const x = start[0] + (dx * i) / length,
+          y = start[1] + (dy * i) / length;
+        d += path([
+          [x - (4 * dy) / dist, y + (4 * dx) / dist],
+          [x + (4 * dy) / dist, y - (4 * dx) / dist],
+        ]);
+      }
+      ruler.setAttribute("d", d);
+      const tx = Math.max(57, Math.min(263, (start[0] + end[0]) / 2)),
+        ty = Math.max(18, Math.min(302, (start[1] + end[1]) / 2 - 20));
+      tag.setAttribute("x", String(tx - 55));
+      tag.setAttribute("y", String(ty - 13));
+      label.setAttribute("x", String(tx));
+      label.setAttribute("y", String(ty + 5));
+      label.textContent =
+        (rect ? (upright ? "l" : "p") : upright ? "h" : full ? "d" : "r") +
+        " = " +
+        Number(length.toFixed(2)) +
+        " cm";
+    };
     controls.addEventListener("change", render);
     function size() {
       const side = Math.max(1, container.clientWidth);
@@ -166,19 +263,33 @@ export default function Solid({
     size();
     let base = 0;
     view.current = {
-      resize(x, y, depthPercent) {
+      resize(x, y, depthPercent, step) {
+        // Reveal the circular base when the front projection is edge-on.
+        if (
+          shape === 0 &&
+          step === 1 &&
+          lesson !== 1 &&
+          Math.abs(camera.position.y) < 0.1
+        ) {
+          camera.position.y = 2.6;
+          controls.update();
+        }
+        lesson = step;
+        horizontal = x;
+        vertical = y;
         const scale = dimensions(shape, x, y);
         if (silhouette) {
           const aspect = silhouette.image.height / silhouette.image.width;
           const width = shape === 3 ? x : 2 * x;
           const height = shape === 0 || shape === 3 ? y : width * aspect;
-          const depth =
-            Math.min(width, height) *
-            (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
+          const depth = hull
+            ? (height * hull.depth) / 2
+            : Math.min(width, height) *
+              (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
           scale.set(width, height, (depth * depthPercent) / 100);
         }
         const extent = silhouette
-          ? Math.max(scale.x, scale.y) / 2
+          ? Math.hypot(scale.x, scale.y, scale.z * 2) / 2
           : shape === 1
             ? x
             : shape === 2
@@ -191,8 +302,8 @@ export default function Solid({
         mesh.scale
           .copy(scale)
           .multiplyScalar(
-            1.58 /
-              (base * Math.pow(extent / base, extent > base ? 0.88 : 0.62)),
+            (silhouette ? 1.81 : 1.58) /
+              (base * Math.pow(extent / base, extent > base ? 1 : 0.62)),
           );
         render();
       },
@@ -219,17 +330,53 @@ export default function Solid({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [shape, image, profile, silhouette]);
+  }, [shape, image, profile, silhouette, views]);
   useEffect(() => {
-    view.current?.resize(a, b, depthPercent);
-  }, [a, b, shape, image, profile, silhouette, depthPercent]);
+    view.current?.resize(a, b, depthPercent, step);
+  }, [a, b, shape, image, profile, silhouette, depthPercent, step, views]);
   return (
     <div className="modelView">
       <div
         className="solid"
         ref={host}
         aria-label={t("Model 3D interaktif", "Interactive 3D model")}
-      />
+      >
+        <svg
+          ref={guide}
+          viewBox="0 0 320 320"
+          className="measure"
+          aria-hidden="true"
+          style={{ display: step === undefined || failed ? "none" : "block" }}
+        >
+          <path
+            stroke="#005743"
+            strokeWidth="2"
+            fill="#4afad744"
+            strokeDasharray="5 3"
+          />
+          <path
+            stroke="#ffb431"
+            strokeWidth="3"
+            fill="none"
+            style={{ filter: "drop-shadow(0 1px 1px #332200)" }}
+          />
+          <rect width="110" height="26" rx="9" fill="#063f39" />
+          <text
+            textAnchor="middle"
+            fill="white"
+            fontSize="13"
+            fontWeight="700"
+          />
+        </svg>
+      </div>
+      {fallback && (
+        <small role="alert">
+          {t(
+            "Sudut tidak cocok. Tampilan memakai foto depan. Ulangi pemindaian.",
+            "Views do not align. Showing the front photo model. Retake the scan.",
+          )}
+        </small>
+      )}
       {failed ? (
         <p role="alert">
           {t(

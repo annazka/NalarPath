@@ -1,3 +1,4 @@
+import { angles } from "./angles";
 import { Cutout } from "./cutout";
 import { segment, type Silhouette } from "./silhouette";
 import { traceProfile, type Profile } from "./profile";
@@ -89,6 +90,23 @@ export function Scanner({
     [solid, show] = useState(false);
   const [state, setState] = useState(mode === "example" ? "example" : "ready");
   const [editing, setEditing] = useState(false);
+  const [step, setStep] = useState(0);
+  const [target, setTarget] = useState(0);
+  const [frames, setFrames] = useState<
+    { canvas: HTMLCanvasElement; mask: Silhouette; thumb: string }[]
+  >([]);
+  const [views, setViews] = useState<Silhouette[]>();
+  const [slot, setSlot] = useState(0);
+  const directions = [
+    t("Depan", "Front"),
+    t("Kanan", "Right"),
+    t("Belakang", "Back"),
+    t("Kiri", "Left"),
+    t("Depan kanan", "Front right"),
+    t("Belakang kanan", "Back right"),
+    t("Belakang kiri", "Back left"),
+    t("Depan kiri", "Front left"),
+  ];
   const [depth, setDepth] = useState(100);
   const original = useRef<HTMLCanvasElement>(null);
   const [mask, setMask] = useState<Silhouette | null>(null);
@@ -122,6 +140,7 @@ export function Scanner({
     };
   }, []);
   function reset() {
+    setStep(0);
     setQuestion(false);
     setAnswer("");
     setMethod(-1);
@@ -138,6 +157,53 @@ export function Scanner({
         ? Math.max(1, Math.min(50, Math.round(estimate * 10) / 10))
         : 12,
     );
+  }
+  function prepare(count: number, index = 0, keep = false) {
+    generation.current++;
+    stop();
+    reset();
+    setEditing(false);
+    setPhoto("");
+    show(false);
+    setBox(null);
+    setState("ready");
+    setTarget(count);
+    setSlot(index);
+    setViews(undefined);
+    setMask(null);
+    if (!keep) {
+      setFrames([]);
+      setProfile(null);
+      setCrop(null);
+      original.current = null;
+    }
+  }
+  function acceptView(canvas: HTMLCanvasElement, m: Silhouette) {
+    const list = frames.slice();
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = 76;
+    thumb.getContext("2d").drawImage(m.image, 0, 0, 76, 76);
+    list[slot] = { canvas, mask: m, thumb: thumb.toDataURL() };
+    setFrames(list);
+    setEditing(false);
+    if (list.length < target) {
+      setSlot(list.length);
+      setState("ready");
+      setPhoto("");
+      setMask(null);
+      return;
+    }
+    const front = list[0];
+    original.current = front.canvas;
+    setUseOutline(true);
+    setViews(list.map((f) => f.mask));
+    setPhoto(front.canvas.toDataURL("image/jpeg", 0.86));
+    setMask(front.mask);
+    setCrop(front.mask.image);
+    setBox(front.mask.box);
+    choose(frames.length >= 4 ? shape : 3, front.mask.image);
+    setState("manual");
+    show(true);
   }
   async function camera() {
     stop();
@@ -177,7 +243,7 @@ export function Scanner({
     setProfile(null);
     setMask(null);
     setUseOutline(true);
-    choose(0, null);
+    if (!target) choose(0, null);
     show(false);
     void import("./solid");
     setBox(null);
@@ -208,6 +274,16 @@ export function Scanner({
       original.current = canvas;
       setPhoto(canvas.toDataURL("image/jpeg", 0.86));
       try {
+        if (target) {
+          const m = await segment(canvas).catch(() => null);
+          if (ticket !== generation.current) return;
+          if (m) acceptView(canvas, m);
+          else {
+            setState("outline");
+            setEditing(true);
+          }
+          return;
+        }
         const found = await recognize(canvas).catch(() => undefined);
         if (ticket !== generation.current) return;
         const traced =
@@ -286,9 +362,11 @@ export function Scanner({
     setIncrement(
       history.find((entry) => entry.shape === shape)?.correct ? 2.5 : 1,
     );
+    setStep(0);
+    show(true);
     setQuestion(true);
   }
-  const next = a + increment,
+  const next = round(a + increment),
     key = value(next, b);
   const prompt =
     names[shape] +
@@ -330,6 +408,8 @@ export function Scanner({
   function grade() {
     const good = numeric === key && method === 1;
     setResult(good);
+    show(true);
+    setStep(0);
     const records = [
       { shape, correct: good, time: Date.now() },
       ...history,
@@ -353,13 +433,50 @@ export function Scanner({
     </label>
   );
   const usable = ["example", "manual", "found"].includes(state);
+  const x = question ? next : a;
+  const lesson = usable && solid && (!question || result !== null);
+  const steps = [
+    shape === 3
+      ? [t("Ukur panjang", "Measure length"), "p = " + x + " cm"]
+      : [
+          t("Bagi diameter menjadi dua", "Halve the diameter"),
+          "r = " + round(x * 2) + " ÷ 2 = " + x + " cm",
+        ],
+    [
+      [
+        t("Hitung luas alas", "Calculate base area"),
+        "π × " + x + "² ≈ " + round(Math.PI * x * x) + " cm²",
+      ],
+      [
+        t("Pangkatkan tiga jari-jari", "Cube the radius"),
+        x + "³ = " + Number((x ** 3).toFixed(3)) + " cm³",
+      ],
+      [
+        t("Kuadratkan jari-jari", "Square the radius"),
+        x + "² = " + round(x * x) + " cm²",
+      ],
+      [
+        t("Ukur lebar tegak lurus panjang", "Measure perpendicular width"),
+        "l = " + b + " cm",
+      ],
+    ][shape],
+    [
+      [
+        t("Kalikan luas alas dengan tinggi", "Multiply base area by height"),
+        t("Kalikan dengan 4π/3", "Multiply by 4π/3"),
+        t("Kalikan dengan π", "Multiply by π"),
+        t("Kalikan panjang dan lebar", "Multiply length by width"),
+      ][shape],
+      worked(x),
+    ],
+  ];
   return (
     <div className="scanner">
       <div className="heading">
         <h2>{t("Lab kamera", "Camera lab")}</h2>
         <button
           onClick={() => {
-            generation.current++;
+            prepare(0);
             stop();
             setPhoto("");
             setBox(null);
@@ -375,8 +492,92 @@ export function Scanner({
           {t("Coba contoh", "Try example")}
         </button>
       </div>
+      <div className="row">
+        <button className={!target ? "sel" : ""} onClick={() => prepare(0)}>
+          {t("Satu foto", "Single photo")}
+        </button>
+        <button className={target ? "sel" : ""} onClick={() => prepare(4)}>
+          {target
+            ? t("Ulangi dari awal", "Restart scan")
+            : t("Pindai 360°", "Scan 360°")}
+        </button>
+      </div>
       <div className="compare">
         <div>
+          {!!target && (
+            <div className="angles">
+              <b aria-live="polite">
+                {views
+                  ? t("Model dari ", "Model from ") +
+                    frames.length +
+                    t(" sudut", " views")
+                  : slot +
+                    1 +
+                    " / " +
+                    target +
+                    " · " +
+                    directions[slot] +
+                    " · " +
+                    angles[slot] +
+                    "°"}
+              </b>
+              <div className="shots">
+                {angles.slice(0, target).map((angle, i) => (
+                  <button
+                    key={angle}
+                    aria-label={t("Ulangi ", "Retake ") + directions[i]}
+                    disabled={!frames[i] || state === "reading"}
+                    aria-current={!views && i === slot ? "step" : undefined}
+                    onClick={() => prepare(target, i, true)}
+                  >
+                    {frames[i] && <img src={frames[i].thumb} alt="" />}
+                    {angle}°
+                  </button>
+                ))}
+              </div>
+              {views ? (
+                <>
+                  {target === 4 && (
+                    <button className="sel" onClick={() => prepare(8, 4, true)}>
+                      {t("+ Tambah 4 sudut diagonal", "+ Add 4 diagonal views")}
+                    </button>
+                  )}
+                  <small>
+                    {t(
+                      "Ketuk foto untuk mengambil ulang.",
+                      "Tap a photo to retake it.",
+                    )}
+                  </small>
+                </>
+              ) : (
+                <small>
+                  {t(
+                    "Bergerak ke kanan mengitari benda, mulai dari depan. Jaga kamera sejajar di tengah, jarak tetap dan latar polos. Pastikan seluruh benda terlihat.",
+                    "Move right around the object from the front. Keep the camera level at mid-height, distance fixed and background plain. Include the whole object.",
+                  )}
+                </small>
+              )}
+            </div>
+          )}
+          {usable && !question && (
+            <div className="topics">
+              <b>{t("Pilih materi", "Choose a topic")}</b>
+              <div className="row">
+                {names.map((name, j) => (
+                  <button
+                    key={name}
+                    className={j === shape ? "sel" : ""}
+                    onClick={() => {
+                      choose(j);
+                      show(true);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="stage">
             <video
               hidden={state !== "camera" && state !== "opening"}
@@ -385,15 +586,24 @@ export function Scanner({
               playsInline
               autoPlay
             />
+            {!!target && state === "camera" && (
+              <div className="aim">
+                <b>
+                  {directions[slot]} · {angles[slot]}°
+                </b>
+              </div>
+            )}
             {solid ? (
               <Solid
+                views={useOutline ? views : undefined}
+                step={lesson ? step : undefined}
                 shape={shape}
                 a={question ? next : a}
                 b={b}
                 image={crop}
                 depthPercent={depth}
-                silhouette={question || !useOutline ? null : mask}
-                profile={question ? null : outline}
+                silhouette={useOutline ? mask : null}
+                profile={outline}
                 t={t}
               />
             ) : photo ? (
@@ -439,50 +649,120 @@ export function Scanner({
               </span>
             )}
           </div>
+          {lesson && (
+            <div className="lesson">
+              <small>
+                {names[shape]} ·{" "}
+                {shape < 2 ? t("Volume", "Volume") : t("Luas", "Area")} ·{" "}
+                {t("Langkah", "Step")} {step + 1}/3
+              </small>
+              <div aria-live="polite">
+                <b>{steps[step][0]}</b>
+                <div>{steps[step][1]}</div>
+              </div>
+              <div className="row">
+                <button disabled={!step} onClick={() => setStep(step - 1)}>
+                  {t("Kembali", "Back")}
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => setStep((step + 1) % 3)}
+                >
+                  {step === 2
+                    ? t("Ulangi langkah", "Repeat steps")
+                    : t("Lanjut", "Next")}
+                </button>
+              </div>
+              <small>
+                {t(
+                  "Garis emas mengikuti ukuran contoh. Cocokkan dengan penggaris. Setiap tanda mewakili ",
+                  "The gold line follows sample dimensions. Check with a ruler. Each tick represents ",
+                )}
+                {((shape === 3 && step === 1) || (shape === 0 && step === 2)
+                  ? b
+                  : step === 0 && shape !== 3
+                    ? 2 * x
+                    : x) > 25
+                  ? 5
+                  : 1}{" "}
+                cm.
+              </small>
+              {(mask || outline) && (
+                <small>
+                  {t(
+                    "Hitungan memakai bentuk pembanding yang dipilih.",
+                    "Calculations use the selected comparison shape.",
+                  )}
+                </small>
+              )}
+            </div>
+          )}
+          {!!target && !views && frames[slot] && state === "ready" && (
+            <button
+              className="sel"
+              onClick={() => {
+                const old = frames[slot];
+                original.current = old.canvas;
+                setPhoto(old.canvas.toDataURL());
+                setMask(old.mask);
+                setState("outline");
+                setEditing(true);
+              }}
+            >
+              {t("Edit siluet tersimpan", "Edit saved outline")}
+            </button>
+          )}
           <div className="row">
-            {state === "opening" ? (
-              <button
-                onClick={() => {
-                  generation.current++;
-                  stop();
-                  setState("ready");
-                }}
-              >
-                {t("Batal", "Cancel")}
-              </button>
-            ) : state === "camera" ? (
-              <button className="primary" onClick={() => capture()}>
-                <Camera />
-                {t("Ambil foto", "Capture")}
-              </button>
-            ) : (
-              <button
-                className="primary"
-                onClick={() => {
-                  setPhoto("");
-                  show(false);
-                  reset();
-                  setState("ready");
-                  camera();
-                }}
-              >
-                <Camera />
-                {t("Buka kamera", "Open camera")}
-              </button>
+            {!views && state !== "reading" && (
+              <>
+                {state === "opening" ? (
+                  <button
+                    onClick={() => {
+                      generation.current++;
+                      stop();
+                      setState("ready");
+                    }}
+                  >
+                    {t("Batal", "Cancel")}
+                  </button>
+                ) : state === "camera" ? (
+                  <button className="primary" onClick={() => capture()}>
+                    <Camera />
+                    {t("Ambil foto", "Capture")}
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      setPhoto("");
+                      show(false);
+                      reset();
+                      setState("ready");
+                      camera();
+                    }}
+                  >
+                    <Camera />
+                    {t("Buka kamera", "Open camera")}
+                  </button>
+                )}
+                <label className="upload">
+                  <Upload />
+                  {t("Unggah foto", "Upload photo")}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) capture(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </>
             )}
-            <label className="upload">
-              <Upload />
-              {t("Unggah foto", "Upload photo")}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) capture(f);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            {state === "reading" && (
+              <span>{t("Memproses foto…", "Processing photo…")}</span>
+            )}
             {usable && (
               <button onClick={() => show(!solid)}>
                 <Box />
@@ -494,7 +774,7 @@ export function Scanner({
               </button>
             )}
           </div>
-          {usable && photo && !question && (
+          {(usable || state === "outline") && photo && !question && !views && (
             <button className="sel" onClick={() => setEditing(true)}>
               {t("Perbaiki siluet", "Refine outline")}
             </button>
@@ -506,6 +786,10 @@ export function Scanner({
               t={t}
               close={() => setEditing(false)}
               apply={(m) => {
+                if (target) {
+                  acceptView(original.current, m);
+                  return;
+                }
                 setProfile(null);
                 setMask(m);
                 setCrop(m.image);
@@ -517,7 +801,15 @@ export function Scanner({
               }}
             />
           )}
-          {solid && (
+          {solid && views && useOutline && (
+            <small>
+              {t(
+                "Seret untuk memutar, cubit untuk memperbesar. Detail tersembunyi, bagian atas dan bawah diperkirakan.",
+                "Drag to rotate, pinch to zoom. Hidden details, top and bottom are estimated.",
+              )}
+            </small>
+          )}
+          {solid && (!views || !useOutline) && (
             <small>
               {t(
                 "Seret untuk memutar, cubit untuk memperbesar. Model geometri memakai tampilan depan untuk kedua sisi.",
@@ -580,20 +872,6 @@ export function Scanner({
                           "Object unrecognized. Choose a shape.",
                         )}
               </b>
-              <div className="row">
-                {names.map((name, j) => (
-                  <button
-                    key={name}
-                    className={j === shape ? "sel" : ""}
-                    onClick={() => {
-                      choose(j);
-                      show(true);
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
               <p>
                 {t(
                   "Sesuaikan ukuran contoh dengan hasil pengukuranmu.",
@@ -630,7 +908,7 @@ export function Scanner({
                   />
                 </label>
               )}
-              {mask && useOutline && (
+              {mask && useOutline && !views && (
                 <p>
                   {t(
                     "Kedalaman dan sisi belakang diperkirakan. Pilih bentuk pembanding untuk rumus dan soal.",
@@ -644,6 +922,36 @@ export function Scanner({
                 A,
               )}
               {pair && adjust(second, b, B)}
+              {pair && mask && useOutline && (
+                <button
+                  className="sel"
+                  onClick={() =>
+                    B(
+                      Math.max(
+                        1,
+                        Math.min(
+                          50,
+                          Math.round(
+                            (((shape === 3 ? a : 2 * a) * mask.image.height) /
+                              mask.image.width) *
+                              10,
+                          ) / 10,
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  {shape === 3
+                    ? t(
+                        "Sesuaikan lebar dari proporsi foto",
+                        "Fit width to photo proportions",
+                      )
+                    : t(
+                        "Sesuaikan tinggi dari proporsi foto",
+                        "Fit height to photo proportions",
+                      )}
+                </button>
+              )}
               <div className="notice">
                 {outline && (
                   <>
@@ -767,6 +1075,18 @@ export function Scanner({
                     }
                   </p>
                   {worked(next)}
+                  <button
+                    className="sel"
+                    onClick={() => {
+                      show(true);
+                      setStep(0);
+                      document
+                        .querySelector(".scanner .stage")
+                        ?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    {t("Lihat langkah di 3D", "View steps in 3D")}
+                  </button>
                   <div>
                     <button
                       onClick={() => {

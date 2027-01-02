@@ -298,3 +298,92 @@
   touch-action: none;
   cursor: crosshair;
 }
+.solid {
+  position: relative;
+}
+.measure,
+.aim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.aim {
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  border: 2px dashed white;
+  border-radius: 22px;
+  text-align: center;
+  box-shadow: 0 0 0 100vw #00291d40;
+}
+.aim b {
+  background: #064d41;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 15px;
+}
+.angles,
+.lesson {
+  background: #eff8f5;
+  border: 1px solid #cde4df;
+  padding: 14px 16px;
+  border-radius: 20px;
+  margin: 12px 0;
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.shots button {
+  padding: 5px 0;
+  display: grid;
+  justify-items: center;
+  border: 1px solid #beded4;
+  min-height: 44px;
+  font-size: 13px;
+}
+.shots button[aria-current] {
+  background: #006955;
+  color: white;
+  opacity: 1;
+}
+.shots img {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+}
+.scanner .lesson .row {
+  justify-content: space-between;
+  margin: 10px 0;
+}
+.scanner .lesson small,
+.scanner .angles small {
+  display: block;
+  line-height: 1.5;
+  margin: 5px 0;
+  font-size: 13px;
+}
+.lesson b {
+  display: block;
+  margin: 6px 0;
+}
+.stage {
+  scroll-margin-top: 12px;
+}
+.topics {
+  margin-top: 16px;
+}
+.scanner .topics .row {
+  margin: 6px 0 12px;
+}
+.scanner .topics button {
+  min-height: 44px;
+}
+.scanner .panel > button.sel {
+  margin-bottom: 14px;
+}
