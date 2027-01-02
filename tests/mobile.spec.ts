@@ -102,7 +102,7 @@ test("An uncategorized ring keeps its opening and supports touch editing", async
   await expect(page.locator(".solid canvas")).toBeVisible();
 });
 
-test("Four and eight views, retakes and model-linked lessons on touch screens", async ({
+test("One photo creates a rotating model with interactive lessons", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -111,7 +111,7 @@ test("Four and eight views, retakes and model-linked lessons on touch screens", 
   await page.goto("/id/scan/");
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).tap();
-  await tap("Pindai 360°");
+
   const take = async (i: number) => {
     const data = await page.evaluate((i) => {
       const c = document.createElement("canvas");
@@ -129,28 +129,17 @@ test("Four and eight views, retakes and model-linked lessons on touch screens", 
       mimeType: "image/png",
       buffer: Buffer.from(data, "base64"),
     });
-    await expect(page.locator(".angles img")).toHaveCount(i + 1, {
-      timeout: 25000,
-    });
   };
-  for (let i = 0; i < 4; i++) await take(i);
+  await take(0);
   const canvas = page.locator(".solid canvas");
-  await expect(canvas).toBeVisible({ timeout: 10000 });
-  await expect(page.locator(".scanner [role=alert]")).toHaveCount(0);
-  await tap("Ulangi Kanan");
-  await expect(page.locator(".angles b")).toContainText("90°");
-  await page.locator("input[type=file]").setInputFiles({
-    name: "bad.png",
-    mimeType: "image/png",
-    buffer: Buffer.from("bad"),
-  });
-  await expect(page.locator(".scanner [role=alert]")).toBeVisible();
-  await take(3);
   await expect(canvas).toBeVisible({ timeout: 25000 });
-  await tap("+ Tambah 4 sudut diagonal");
-  for (let i = 4; i < 8; i++) await take(i);
-  await expect(canvas).toBeVisible();
-  await expect(page.locator(".scanner [role=alert]")).toHaveCount(0);
+  await tap("Persegi panjang");
+  const before = await canvas.screenshot();
+  await tap("Putar 360°");
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(before))
+    .toBe(false);
+  await tap("Jeda");
   const ruler = page.locator(".measure text");
   await expect(ruler).toHaveText("p = 8 cm");
   await tap("Lanjut");
@@ -178,7 +167,7 @@ test("Four and eight views, retakes and model-linked lessons on touch screens", 
   expect(errors).toEqual([]);
 });
 
-test("Guided mobile camera uses all four views and releases the video tracks", async ({
+test("Guided mobile camera uses a single shot and releases the video tracks", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -205,16 +194,9 @@ test("Guided mobile camera uses all four views and releases the video tracks", a
   await page.goto("/en/scan/");
   const tap = (name: string) =>
     page.getByRole("button", { name, exact: true }).tap();
-  await tap("Scan 360°");
-  for (const [i, side] of ["Front", "Right", "Back", "Left"].entries()) {
-    await tap("Open camera");
-    await expect(page.locator(".aim")).toContainText(side);
-    await tap("Capture");
-    await expect(page.locator(".angles img")).toHaveCount(i + 1, {
-      timeout: 20000,
-    });
-  }
-  await expect(page.locator(".solid canvas")).toBeVisible();
+  await tap("Open camera");
+  await tap("Capture");
+  await expect(page.locator(".solid canvas")).toBeVisible({ timeout: 25000 });
   expect(
     await page.evaluate(() =>
       (window as Window & { tracks?: MediaStreamTrack[] }).tracks.every(
@@ -222,8 +204,7 @@ test("Guided mobile camera uses all four views and releases the video tracks", a
       ),
     ),
   ).toBe(true);
-  await tap("Retake Front");
-  await tap("Edit saved outline");
+  await tap("Refine outline");
   await expect(page.locator("dialog canvas")).toBeVisible();
   await page.locator("dialog button.primary").tap();
   await expect(page.locator(".solid canvas")).toBeVisible();

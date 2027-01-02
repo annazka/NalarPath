@@ -1,4 +1,3 @@
-import { angles } from "./angles";
 import { Cutout } from "./cutout";
 import { segment, type Silhouette } from "./silhouette";
 import { traceProfile, type Profile } from "./profile";
@@ -91,22 +90,6 @@ export function Scanner({
   const [state, setState] = useState(mode === "example" ? "example" : "ready");
   const [editing, setEditing] = useState(false);
   const [step, setStep] = useState(0);
-  const [target, setTarget] = useState(0);
-  const [frames, setFrames] = useState<
-    { canvas: HTMLCanvasElement; mask: Silhouette; thumb: string }[]
-  >([]);
-  const [views, setViews] = useState<Silhouette[]>();
-  const [slot, setSlot] = useState(0);
-  const directions = [
-    t("Depan", "Front"),
-    t("Kanan", "Right"),
-    t("Belakang", "Back"),
-    t("Kiri", "Left"),
-    t("Depan kanan", "Front right"),
-    t("Belakang kanan", "Back right"),
-    t("Belakang kiri", "Back left"),
-    t("Depan kiri", "Front left"),
-  ];
   const [depth, setDepth] = useState(100);
   const original = useRef<HTMLCanvasElement>(null);
   const [mask, setMask] = useState<Silhouette | null>(null);
@@ -158,53 +141,6 @@ export function Scanner({
         : 12,
     );
   }
-  function prepare(count: number, index = 0, keep = false) {
-    generation.current++;
-    stop();
-    reset();
-    setEditing(false);
-    setPhoto("");
-    show(false);
-    setBox(null);
-    setState("ready");
-    setTarget(count);
-    setSlot(index);
-    setViews(undefined);
-    setMask(null);
-    if (!keep) {
-      setFrames([]);
-      setProfile(null);
-      setCrop(null);
-      original.current = null;
-    }
-  }
-  function acceptView(canvas: HTMLCanvasElement, m: Silhouette) {
-    const list = frames.slice();
-    const thumb = document.createElement("canvas");
-    thumb.width = thumb.height = 76;
-    thumb.getContext("2d").drawImage(m.image, 0, 0, 76, 76);
-    list[slot] = { canvas, mask: m, thumb: thumb.toDataURL() };
-    setFrames(list);
-    setEditing(false);
-    if (list.length < target) {
-      setSlot(list.length);
-      setState("ready");
-      setPhoto("");
-      setMask(null);
-      return;
-    }
-    const front = list[0];
-    original.current = front.canvas;
-    setUseOutline(true);
-    setViews(list.map((f) => f.mask));
-    setPhoto(front.canvas.toDataURL("image/jpeg", 0.86));
-    setMask(front.mask);
-    setCrop(front.mask.image);
-    setBox(front.mask.box);
-    choose(frames.length >= 4 ? shape : 3, front.mask.image);
-    setState("manual");
-    show(true);
-  }
   async function camera() {
     stop();
     setState("opening");
@@ -243,7 +179,7 @@ export function Scanner({
     setProfile(null);
     setMask(null);
     setUseOutline(true);
-    if (!target) choose(0, null);
+    choose(0, null);
     show(false);
     void import("./solid");
     setBox(null);
@@ -274,16 +210,6 @@ export function Scanner({
       original.current = canvas;
       setPhoto(canvas.toDataURL("image/jpeg", 0.86));
       try {
-        if (target) {
-          const m = await segment(canvas).catch(() => null);
-          if (ticket !== generation.current) return;
-          if (m) acceptView(canvas, m);
-          else {
-            setState("outline");
-            setEditing(true);
-          }
-          return;
-        }
         const found = await recognize(canvas).catch(() => undefined);
         if (ticket !== generation.current) return;
         const traced =
@@ -324,11 +250,15 @@ export function Scanner({
           setState("found");
         } else {
           setCrop(canvas);
+          choose(3, canvas);
+          show(true);
           setState("manual");
         }
       } catch {
         if (ticket === generation.current) {
           setCrop(canvas);
+          choose(3, canvas);
+          show(true);
           setState("manual");
         }
       }
@@ -476,7 +406,8 @@ export function Scanner({
         <h2>{t("Lab kamera", "Camera lab")}</h2>
         <button
           onClick={() => {
-            prepare(0);
+            generation.current++;
+            setEditing(false);
             stop();
             setPhoto("");
             setBox(null);
@@ -492,73 +423,14 @@ export function Scanner({
           {t("Coba contoh", "Try example")}
         </button>
       </div>
-      <div className="row">
-        <button className={!target ? "sel" : ""} onClick={() => prepare(0)}>
-          {t("Satu foto", "Single photo")}
-        </button>
-        <button className={target ? "sel" : ""} onClick={() => prepare(4)}>
-          {target
-            ? t("Ulangi dari awal", "Restart scan")
-            : t("Pindai 360°", "Scan 360°")}
-        </button>
-      </div>
+      <p>
+        {t(
+          "Satu foto cukup untuk model 360°. Foto seluruh benda dari depan dengan latar polos. Sisi tersembunyi diperkirakan.",
+          "One photo creates a rotatable 360° model. Frame the whole object against a plain background. Unseen sides are estimated.",
+        )}
+      </p>
       <div className="compare">
         <div>
-          {!!target && (
-            <div className="angles">
-              <b aria-live="polite">
-                {views
-                  ? t("Model dari ", "Model from ") +
-                    frames.length +
-                    t(" sudut", " views")
-                  : slot +
-                    1 +
-                    " / " +
-                    target +
-                    " · " +
-                    directions[slot] +
-                    " · " +
-                    angles[slot] +
-                    "°"}
-              </b>
-              <div className="shots">
-                {angles.slice(0, target).map((angle, i) => (
-                  <button
-                    key={angle}
-                    aria-label={t("Ulangi ", "Retake ") + directions[i]}
-                    disabled={!frames[i] || state === "reading"}
-                    aria-current={!views && i === slot ? "step" : undefined}
-                    onClick={() => prepare(target, i, true)}
-                  >
-                    {frames[i] && <img src={frames[i].thumb} alt="" />}
-                    {angle}°
-                  </button>
-                ))}
-              </div>
-              {views ? (
-                <>
-                  {target === 4 && (
-                    <button className="sel" onClick={() => prepare(8, 4, true)}>
-                      {t("+ Tambah 4 sudut diagonal", "+ Add 4 diagonal views")}
-                    </button>
-                  )}
-                  <small>
-                    {t(
-                      "Ketuk foto untuk mengambil ulang.",
-                      "Tap a photo to retake it.",
-                    )}
-                  </small>
-                </>
-              ) : (
-                <small>
-                  {t(
-                    "Bergerak ke kanan mengitari benda, mulai dari depan. Jaga kamera sejajar di tengah, jarak tetap dan latar polos. Pastikan seluruh benda terlihat.",
-                    "Move right around the object from the front. Keep the camera level at mid-height, distance fixed and background plain. Include the whole object.",
-                  )}
-                </small>
-              )}
-            </div>
-          )}
           {usable && !question && (
             <div className="topics">
               <b>{t("Pilih materi", "Choose a topic")}</b>
@@ -586,16 +458,8 @@ export function Scanner({
               playsInline
               autoPlay
             />
-            {!!target && state === "camera" && (
-              <div className="aim">
-                <b>
-                  {directions[slot]} · {angles[slot]}°
-                </b>
-              </div>
-            )}
             {solid ? (
               <Solid
-                views={useOutline ? views : undefined}
                 step={lesson ? step : undefined}
                 shape={shape}
                 a={question ? next : a}
@@ -697,23 +561,8 @@ export function Scanner({
               )}
             </div>
           )}
-          {!!target && !views && frames[slot] && state === "ready" && (
-            <button
-              className="sel"
-              onClick={() => {
-                const old = frames[slot];
-                original.current = old.canvas;
-                setPhoto(old.canvas.toDataURL());
-                setMask(old.mask);
-                setState("outline");
-                setEditing(true);
-              }}
-            >
-              {t("Edit siluet tersimpan", "Edit saved outline")}
-            </button>
-          )}
           <div className="row">
-            {!views && state !== "reading" && (
+            {state !== "reading" && (
               <>
                 {state === "opening" ? (
                   <button
@@ -774,7 +623,7 @@ export function Scanner({
               </button>
             )}
           </div>
-          {(usable || state === "outline") && photo && !question && !views && (
+          {usable && photo && !question && (
             <button className="sel" onClick={() => setEditing(true)}>
               {t("Perbaiki siluet", "Refine outline")}
             </button>
@@ -786,10 +635,6 @@ export function Scanner({
               t={t}
               close={() => setEditing(false)}
               apply={(m) => {
-                if (target) {
-                  acceptView(original.current, m);
-                  return;
-                }
                 setProfile(null);
                 setMask(m);
                 setCrop(m.image);
@@ -801,15 +646,7 @@ export function Scanner({
               }}
             />
           )}
-          {solid && views && useOutline && (
-            <small>
-              {t(
-                "Seret untuk memutar, cubit untuk memperbesar. Detail tersembunyi, bagian atas dan bawah diperkirakan.",
-                "Drag to rotate, pinch to zoom. Hidden details, top and bottom are estimated.",
-              )}
-            </small>
-          )}
-          {solid && (!views || !useOutline) && (
+          {solid && (
             <small>
               {t(
                 "Seret untuk memutar, cubit untuk memperbesar. Model geometri memakai tampilan depan untuk kedua sisi.",
@@ -868,8 +705,8 @@ export function Scanner({
                     : state === "example"
                       ? t("Simulasi ukuran", "Example dimensions")
                       : t(
-                          "Objek belum dikenali. Pilih bentuk.",
-                          "Object unrecognized. Choose a shape.",
+                          "Siluet belum terbaca. Perbaiki siluet atau pilih bentuk.",
+                          "Outline unavailable. Refine it or choose a shape.",
                         )}
               </b>
               <p>
@@ -908,7 +745,7 @@ export function Scanner({
                   />
                 </label>
               )}
-              {mask && useOutline && !views && (
+              {mask && useOutline && (
                 <p>
                   {t(
                     "Kedalaman dan sisi belakang diperkirakan. Pilih bentuk pembanding untuk rumus dan soal.",

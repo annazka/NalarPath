@@ -1,4 +1,3 @@
-import { reconstruct } from "./hull";
 import { relief } from "./relief";
 import type { Silhouette } from "./silhouette";
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +7,6 @@ import type { T } from "./content";
 
 import type { Profile } from "./profile";
 type ModelProps = {
-  views?: Silhouette[];
   step?: number;
   depthPercent: number;
   silhouette: Silhouette | null;
@@ -79,7 +77,6 @@ function revolve(profile: Profile) {
 }
 
 export default function Solid({
-  views,
   step,
   depthPercent,
   silhouette,
@@ -91,14 +88,15 @@ export default function Solid({
   profile,
 }: ModelProps) {
   const guide = useRef<SVGSVGElement>(null);
-  const [fallback, setFallback] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{
     resize: (x: number, y: number, depthPercent: number, step?: number) => void;
     reset: () => void;
     toggle: () => void;
+    spin: () => void;
   }>(null);
   const [failed, setFailed] = useState(false);
+  const [spinning, setSpinning] = useState(false);
   const [grid, setGrid] = useState(false);
   useEffect(() => {
     const container = host.current;
@@ -111,6 +109,7 @@ export default function Solid({
     }
     setFailed(false);
     setGrid(false);
+    setSpinning(false);
     const scene = new THREE.Scene();
     const custom = profile || silhouette;
     const camera = custom
@@ -126,20 +125,14 @@ export default function Solid({
     controls.minZoom = 0.5;
     controls.maxZoom = 5;
     controls.saveState();
-    const hull = views ? reconstruct(views) : null;
-    setFallback(!!views && !hull);
-    const geometry = hull
-      ? hull.geometry
-      : silhouette
-        ? relief(silhouette, shape)
-        : profile
-          ? revolve(profile)
-          : buildGeometry(shape);
+    const geometry = silhouette
+      ? relief(silhouette, shape)
+      : profile
+        ? revolve(profile)
+        : buildGeometry(shape);
     if (!custom) projectImage(geometry, shape);
     const texture = image
-      ? new THREE.CanvasTexture(
-          hull?.atlas ?? silhouette?.image ?? profile?.image ?? image,
-        )
+      ? new THREE.CanvasTexture(silhouette?.image ?? profile?.image ?? image)
       : null;
     if (texture) texture.colorSpace = THREE.SRGBColorSpace;
     const surface = custom
@@ -262,7 +255,30 @@ export default function Solid({
     observer.observe(container);
     size();
     let base = 0;
+    let frame = 0;
+    function pause() {
+      cancelAnimationFrame(frame);
+      controls.autoRotate = false;
+      setSpinning(false);
+    }
+    controls.addEventListener("start", pause);
     view.current = {
+      spin() {
+        if (controls.autoRotate) {
+          pause();
+          return;
+        }
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 4;
+        setSpinning(true);
+        let previous = performance.now();
+        function animate(now: number) {
+          controls.update(Math.min(0.05, (now - previous) / 1000));
+          previous = now;
+          frame = requestAnimationFrame(animate);
+        }
+        frame = requestAnimationFrame(animate);
+      },
       resize(x, y, depthPercent, step) {
         // Reveal the circular base when the front projection is edge-on.
         if (
@@ -282,10 +298,9 @@ export default function Solid({
           const aspect = silhouette.image.height / silhouette.image.width;
           const width = shape === 3 ? x : 2 * x;
           const height = shape === 0 || shape === 3 ? y : width * aspect;
-          const depth = hull
-            ? (height * hull.depth) / 2
-            : Math.min(width, height) *
-              (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
+          const depth =
+            Math.min(width, height) *
+            (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
           scale.set(width, height, (depth * depthPercent) / 100);
         }
         const extent = silhouette
@@ -308,6 +323,7 @@ export default function Solid({
         render();
       },
       reset() {
+        pause();
         controls.reset();
         render();
       },
@@ -320,6 +336,7 @@ export default function Solid({
     return () => {
       view.current = null;
       observer.disconnect();
+      cancelAnimationFrame(frame);
       controls.dispose();
       geometry.dispose();
       edges.dispose();
@@ -330,10 +347,10 @@ export default function Solid({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [shape, image, profile, silhouette, views]);
+  }, [shape, image, profile, silhouette]);
   useEffect(() => {
     view.current?.resize(a, b, depthPercent, step);
-  }, [a, b, shape, image, profile, silhouette, depthPercent, step, views]);
+  }, [a, b, shape, image, profile, silhouette, depthPercent, step]);
   return (
     <div className="modelView">
       <div
@@ -369,14 +386,6 @@ export default function Solid({
           />
         </svg>
       </div>
-      {fallback && (
-        <small role="alert">
-          {t(
-            "Sudut tidak cocok. Tampilan memakai foto depan. Ulangi pemindaian.",
-            "Views do not align. Showing the front photo model. Retake the scan.",
-          )}
-        </small>
-      )}
       {failed ? (
         <p role="alert">
           {t(
@@ -386,6 +395,9 @@ export default function Solid({
         </p>
       ) : (
         <div className="tools">
+          <button aria-pressed={spinning} onClick={() => view.current?.spin()}>
+            {spinning ? t("Jeda", "Pause") : t("Putar 360°", "Spin 360°")}
+          </button>
           <button aria-pressed={grid} onClick={() => view.current?.toggle()}>
             {t("Kerangka", "Wireframe")}
           </button>
