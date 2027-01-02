@@ -347,3 +347,178 @@
 .scanner .panel > button.sel {
   margin-bottom: 14px;
 }
+.stage[hidden] {
+  display: none;
+}
+.catalog {
+  margin: 38px 0;
+}
+.catalog > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+}
+.catalog button {
+  background: white;
+  border: 1px solid #d7e6de;
+  padding: 14px;
+  justify-content: start;
+  text-align: left;
+  line-height: 1.35;
+}
+.catalog button:hover {
+  background: #e1f7ef;
+  border-color: #008769;
+}
+.catalog button span {
+  background: #d6f5e9;
+  border-radius: 12px;
+  padding: 10px;
+  color: #006955;
+}
+.catalog small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.subject {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 18px 0;
+}
+.subject select,
+.course input {
+  font: inherit;
+  border: 1px solid #bdd6cd;
+  background: white;
+  color: #123d35;
+  border-radius: 12px;
+  padding: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.course {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.course > * {
+  min-width: 0;
+}
+.course fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.course input {
+  display: block;
+  width: 100%;
+  margin: 5px 0 14px;
+}
+.course .tools,
+.scanner .tools {
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+}
+.scanner .tools button {
+  font-size: 13px;
+  padding: 7px;
+}
+.chalk,
+.scanner .lesson,
+.panel.paper {
+  background-color: #fff;
+  background-image: radial-gradient(#bdd7d478 1px, transparent 1px);
+  background-size: 17px 17px;
+  border: 1px solid #c6dad5;
+  border-bottom: 5px solid #9fbdb4;
+  border-radius: 20px;
+}
+.chalk {
+  padding: 18px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.chalk strong,
+.chalk small {
+  display: block;
+}
+.chalk strong {
+  color: #005c84;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.ink,
+.past {
+  margin: 10px 0;
+  padding: 10px;
+  background: #ffffffd9;
+  border-left: 4px solid #abcfc4;
+}
+.ink {
+  background: #fff4cd;
+  border-color: #ffb230;
+}
+.chartRow i {
+  display: inline-block;
+  background: #008569;
+  height: 12px;
+  border-radius: 5px;
+  margin: 0 8px;
+}
+.course .panel > button {
+  margin-top: 10px;
+}
+.chalk .row {
+  justify-content: space-between;
+}
+@media (max-width: 800px) {
+  .course {
+    display: block;
+  }
+  .catalog > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .catalog button {
+    display: block;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .catalog button span {
+    display: inline-block;
+    padding: 4px;
+    margin-bottom: 6px;
+  }
+  .course .stage .solid {
+    width: min(100%, 260px);
+  }
+  .chalk {
+    padding: 12px;
+  }
+  .chalk strong {
+    font-size: 16px;
+  }
+  .subject select {
+    flex: 1;
+  }
+}
+.course .modelLabel {
+  max-width: 96%;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.course .panel a {
+  font-size: 14px;
+  color: #036452;
+  text-underline-offset: 3px;
+}
+@media (min-width: 801px) {
+  .course .panel {
+    position: sticky;
+    top: 16px;
+  }
+}

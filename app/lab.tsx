@@ -1,4 +1,5 @@
 "use client";
+import { Catalog } from "./board";
 import { LensIntro, Scanner } from "./lens";
 import School from "./school";
 import { useEffect, useState, useRef } from "react";
@@ -363,6 +364,7 @@ export default function Lab({
   const success = parse(s.last, i === 2) === m.goal && s.reason === 1;
   const ex = cases[person % 2];
   const ep = diagnose(1, ex);
+  const [topic, pick] = useState(-1);
   const [draft, setDraft] = useState<{
     prompt: string;
     answer: string;
@@ -442,6 +444,8 @@ export default function Lab({
           <School t={t} draft={draft} clearDraft={() => setDraft(undefined)} />
         ) : view === "scan" || view === "example" ? (
           <Scanner
+            topic={topic}
+            pick={pick}
             uid={uid}
             key={view}
             mode={view}
@@ -457,7 +461,20 @@ export default function Lab({
               {t("Halo, ", "Hi, ")}
               {name}!
             </h2>
-            <LensIntro t={t} open={nav} />
+            <LensIntro
+              t={t}
+              open={(v) => {
+                pick(-1);
+                nav(v);
+              }}
+            />
+            <Catalog
+              t={t}
+              pick={(i) => {
+                pick(i);
+                nav("scan");
+              }}
+            />
             <div className="heading">
               <h2>{t("Jelajahi materi", "Explore topics")}</h2>
               <span>
@@ -513,7 +530,7 @@ export default function Lab({
             </section>
           </>
         ) : on ? (
-          <section className="panel">
+          <section className="panel paper">
             <div className="between">
               <button onClick={() => nav("")}>
                 <ArrowLeft />
@@ -837,7 +854,7 @@ export default function Lab({
               ))}
             </div>
             <div className="compare">
-              <section className="panel">
+              <section className="panel paper">
                 <b className="kicker">
                   {person ? "B" : "A"} ·{" "}
                   {t("Bukti simulasi", "Simulated evidence")}

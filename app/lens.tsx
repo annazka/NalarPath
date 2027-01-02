@@ -1,3 +1,5 @@
+import { Board } from "./board";
+import { topics } from "./course";
 import { Cutout } from "./cutout";
 import { segment, type Silhouette } from "./silhouette";
 import { traceProfile, type Profile } from "./profile";
@@ -74,6 +76,8 @@ export function LensIntro({ t, open }: { t: T; open: (mode: string) => void }) {
 }
 const round = (v: number) => Number(v.toFixed(2));
 export function Scanner({
+  topic,
+  pick,
   t,
   mode,
   uid,
@@ -82,6 +86,8 @@ export function Scanner({
   t: T;
   mode: string;
   uid: number;
+  topic: number;
+  pick: (i: number) => void;
   share: (task: Task) => void;
 }) {
   const [photo, setPhoto] = useState(""),
@@ -220,7 +226,7 @@ export function Scanner({
           found?.shape === 0 && found.label !== "cup"
             ? traceProfile(canvas, found.box)
             : null;
-        const silhouette = traced ? null : await segment(canvas);
+        const silhouette = traced && topic < 0 ? null : await segment(canvas);
         if (ticket !== generation.current) return;
         if (silhouette) {
           setMask(silhouette);
@@ -367,6 +373,7 @@ export function Scanner({
     </label>
   );
   const usable = ["example", "manual", "found"].includes(state);
+  const guided = topic >= 0 && usable && solid;
   const x = question ? next : a;
   const lesson = usable && solid && (!question || result !== null);
   const steps = [
@@ -415,7 +422,7 @@ export function Scanner({
             stop();
             setPhoto("");
             setBox(null);
-            show(false);
+            show(topic >= 0);
             setCrop(null);
             setProfile(null);
             setMask(null);
@@ -433,9 +440,39 @@ export function Scanner({
           "One photo creates a rotatable 360° model. Frame the whole object against a plain background. Unseen sides are estimated.",
         )}
       </p>
-      <div className="compare">
+      <label className="subject">
+        {t("Materi", "Topic")}
+        <select
+          value={topic}
+          onChange={(e) => {
+            pick(+e.target.value);
+            reset();
+            if (usable) show(true);
+          }}
+        >
+          <option value={-1}>{t("Pindai cepat", "Quick scan")}</option>
+          {topics(t).map((m, j) => (
+            <option key={j} value={j}>
+              {j + 1}. {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {guided && (
+        <Board
+          key={topic + ":" + photo.length}
+          t={t}
+          i={topic}
+          detected={state === "found" ? label : ""}
+          profile={profile}
+          image={mask?.image ?? profile?.image ?? crop}
+          mask={mask}
+          share={share}
+        />
+      )}
+      <div className={guided ? "scanAgain" : "compare"}>
         <div>
-          {usable && !question && (
+          {topic < 0 && usable && !question && (
             <div className="topics">
               <b>{t("Pilih materi", "Choose a topic")}</b>
               <div className="row">
@@ -454,7 +491,7 @@ export function Scanner({
               </div>
             </div>
           )}
-          <div className="stage">
+          <div className="stage" hidden={guided}>
             <video
               hidden={state !== "camera" && state !== "opening"}
               ref={video}
@@ -462,7 +499,7 @@ export function Scanner({
               playsInline
               autoPlay
             />
-            {solid ? (
+            {guided ? null : solid ? (
               <Solid
                 step={lesson ? step : undefined}
                 shape={shape}
@@ -517,7 +554,7 @@ export function Scanner({
               </span>
             )}
           </div>
-          {lesson && (
+          {!guided && lesson && (
             <div className="lesson">
               <small>
                 {names[shape]} ·{" "}
@@ -665,297 +702,302 @@ export function Scanner({
             )}
           </small>
         </div>
-        <section className="panel">
-          {state === "reading" ? (
-            <p role="status">
-              {t(
-                "Mengenali objek dan membuat model 3D…",
-                "Detecting the object and building a 3D model…",
-              )}
-            </p>
-          ) : !usable ? (
-            <>
-              <h2>{t("Misi hari ini", "Today’s mission")}</h2>
-              <p>
+        {!guided && (
+          <section className="panel">
+            {state === "reading" ? (
+              <p role="status">
                 {t(
-                  "Temukan gelas, bola, jam dinding atau buku. Ambil foto dengan satu objek di tengah.",
-                  "Find a cup, ball, clock or book. Center one object in your photo.",
+                  "Mengenali objek dan membuat model 3D…",
+                  "Detecting the object and building a 3D model…",
                 )}
               </p>
-              {state === "denied" && (
-                <p role="alert">
-                  {t(
-                    "Kamera tidak tersedia. Coba unggah foto.",
-                    "Camera unavailable. Upload a photo instead.",
-                  )}
-                </p>
-              )}
-              {state === "bad" && (
-                <p role="alert">
-                  {t(
-                    "Gambar gagal dibaca. Gunakan JPG atau PNG hingga 12 MB.",
-                    "Use JPG or PNG up to 12 MB.",
-                  )}
-                </p>
-              )}
-            </>
-          ) : !question ? (
-            <>
-              <b className="kicker">
-                {outline || (mask && useOutline)
-                  ? t("Profil dari foto", "Photo profile")
-                  : state === "found"
-                    ? t("Saran AI", "AI suggestion") + " · " + label
-                    : state === "example"
-                      ? t("Simulasi ukuran", "Example dimensions")
-                      : t(
-                          "Siluet belum terbaca. Perbaiki siluet atau pilih bentuk.",
-                          "Outline unavailable. Refine it or choose a shape.",
-                        )}
-              </b>
-              <p>
-                {t(
-                  "Sesuaikan ukuran contoh dengan hasil pengukuranmu.",
-                  "Adjust the sample dimensions to your measurements.",
-                )}
-              </p>
-              {(mask || (shape === 0 && profile)) && (
-                <div className="row">
-                  <button
-                    className={useOutline ? "sel" : ""}
-                    onClick={() => setUseOutline(true)}
-                  >
-                    {t("Siluet asli", "Photo shape")}
-                  </button>
-                  <button
-                    className={!useOutline ? "sel" : ""}
-                    onClick={() => setUseOutline(false)}
-                  >
-                    {mask
-                      ? t("Bentuk pembanding", "Compare shape")
-                      : t("Tabung pembanding", "Compare cylinder")}
-                  </button>
-                </div>
-              )}
-              {mask && useOutline && (
-                <label>
-                  {t("Kedalaman visual", "Visual depth")} · {depth}%
-                  <input
-                    type="range"
-                    min="15"
-                    max="300"
-                    value={depth}
-                    onChange={(e) => setDepth(+e.target.value)}
-                  />
-                </label>
-              )}
-              {mask && useOutline && (
+            ) : !usable ? (
+              <>
+                <h2>{t("Misi hari ini", "Today’s mission")}</h2>
                 <p>
                   {t(
-                    "Kedalaman dan sisi belakang diperkirakan. Pilih bentuk pembanding untuk rumus dan soal.",
-                    "Depth and the back are estimated. Select a comparison shape for the formula and quiz.",
+                    "Temukan gelas, bola, jam dinding atau buku. Ambil foto dengan satu objek di tengah.",
+                    "Find a cup, ball, clock or book. Center one object in your photo.",
                   )}
                 </p>
-              )}
-              {adjust(
-                outline ? t("Jari-jari maksimum", "Maximum radius") : first,
-                a,
-                A,
-              )}
-              {pair && adjust(second, b, B)}
-              {pair && mask && useOutline && (
-                <button
-                  className="sel"
-                  onClick={() =>
-                    B(
-                      Math.max(
-                        1,
-                        Math.min(
-                          50,
-                          Math.round(
-                            (((shape === 3 ? a : 2 * a) * mask.image.height) /
-                              mask.image.width) *
-                              10,
-                          ) / 10,
-                        ),
-                      ),
-                    )
-                  }
-                >
-                  {shape === 3
-                    ? t(
-                        "Sesuaikan lebar dari proporsi foto",
-                        "Fit width to photo proportions",
-                      )
-                    : t(
-                        "Sesuaikan tinggi dari proporsi foto",
-                        "Fit height to photo proportions",
-                      )}
-                </button>
-              )}
-              <div className="notice">
-                {outline && (
-                  <>
-                    <b>
-                      {t("Perkiraan volume luar", "Estimated exterior volume")}{" "}
-                      ≈ {round(value(a, b) * outline.volumeRatio)} cm³
-                    </b>
-                    <p>
-                      {t(
-                        "Dihitung dari irisan melingkar sepanjang siluet. Soal memakai tabung pembanding.",
-                        "Based on circular slices along the outline. The quiz uses the comparison cylinder.",
-                      )}
-                    </p>
-                  </>
-                )}
-                {outline && (
-                  <p>
+                {state === "denied" && (
+                  <p role="alert">
                     {t(
-                      "Volume tabung pembanding",
-                      "Comparison cylinder volume",
+                      "Kamera tidak tersedia. Coba unggah foto.",
+                      "Camera unavailable. Upload a photo instead.",
                     )}
                   </p>
                 )}
-                {mask && (
-                  <p>
-                    {t("Bentuk pembanding", "Comparison shape")} ·{" "}
-                    {names[shape]}
+                {state === "bad" && (
+                  <p role="alert">
+                    {t(
+                      "Gambar gagal dibaca. Gunakan JPG atau PNG hingga 12 MB.",
+                      "Use JPG or PNG up to 12 MB.",
+                    )}
                   </p>
                 )}
-                <b>{formulas[shape]}</b>
-                <br />
-                {worked(a)}
-              </div>
-              <button
-                className="primary"
-                onClick={() => {
-                  challenge();
-                }}
-              >
-                {t("Coba soal", "Try a question")}
-                <ArrowRight />
-              </button>
-            </>
-          ) : (
-            <>
-              <h3>{prompt}</h3>
-              <p>
-                {t(
-                  "Pilih rumus dan masukkan hasilnya.",
-                  "Choose a formula and enter the result.",
-                )}
-              </p>
-              <div className="options">
-                {[0, 1, 2]
-                  .map((j) => (j + Math.floor(a)) % 3)
-                  .map((j) => (
-                    <label key={j}>
-                      <input
-                        type="radio"
-                        checked={method === j}
-                        disabled={result !== null}
-                        onChange={() => setMethod(j)}
-                      />
-                      {methods[j]}
-                    </label>
-                  ))}
-              </div>
-              <label className="field">
-                <input
-                  aria-label={t("Jawaban", "Answer")}
-                  disabled={result !== null}
-                  inputMode="decimal"
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                />
-                {units}
-              </label>
-              {result === null ? (
-                <button
-                  className="primary"
-                  disabled={!valid || method < 0}
-                  onClick={grade}
-                >
-                  {t("Periksa", "Check")}
-                </button>
-              ) : (
-                <div className="notice" role="status">
-                  <b>
-                    {result
-                      ? t("Tepat!", "Correct!")
-                      : method !== 1
-                        ? t(
-                            "Periksa rumus yang dipilih.",
-                            "Review the formula.",
-                          )
+              </>
+            ) : !question ? (
+              <>
+                <b className="kicker">
+                  {outline || (mask && useOutline)
+                    ? t("Profil dari foto", "Photo profile")
+                    : state === "found"
+                      ? t("Saran AI", "AI suggestion") + " · " + label
+                      : state === "example"
+                        ? t("Simulasi ukuran", "Example dimensions")
                         : t(
-                            "Rumus tepat. Periksa perhitungan dan pembulatan.",
-                            "Right formula. Check arithmetic and rounding.",
+                            "Siluet belum terbaca. Perbaiki siluet atau pilih bentuk.",
+                            "Outline unavailable. Refine it or choose a shape.",
                           )}
-                  </b>
-                  <p>
-                    {
-                      [
-                        t(
-                          "Kalikan luas alas dengan tinggi.",
-                          "Multiply base area by height.",
-                        ),
-                        t(
-                          "Gunakan pangkat tiga untuk volume bola.",
-                          "Cube the radius for sphere volume.",
-                        ),
-                        t(
-                          "Luas memakai kuadrat jari-jari.",
-                          "Square the radius for area.",
-                        ),
-                        t(
-                          "Kalikan panjang dengan lebar.",
-                          "Multiply length by width.",
-                        ),
-                      ][shape]
-                    }
-                  </p>
-                  {worked(next)}
-                  <button
-                    className="sel"
-                    onClick={() => {
-                      show(true);
-                      setStep(0);
-                      document
-                        .querySelector(".scanner .stage")
-                        ?.scrollIntoView({ block: "start" });
-                    }}
-                  >
-                    {t("Lihat langkah di 3D", "View steps in 3D")}
-                  </button>
-                  <div>
+                </b>
+                <p>
+                  {t(
+                    "Sesuaikan ukuran contoh dengan hasil pengukuranmu.",
+                    "Adjust the sample dimensions to your measurements.",
+                  )}
+                </p>
+                {(mask || (shape === 0 && profile)) && (
+                  <div className="row">
                     <button
-                      onClick={() => {
-                        A(next < 49 ? next : 3);
-                        reset();
-                      }}
+                      className={useOutline ? "sel" : ""}
+                      onClick={() => setUseOutline(true)}
                     >
-                      {t("Latihan lanjutan", "Practice again")}
+                      {t("Siluet asli", "Photo shape")}
+                    </button>
+                    <button
+                      className={!useOutline ? "sel" : ""}
+                      onClick={() => setUseOutline(false)}
+                    >
+                      {mask
+                        ? t("Bentuk pembanding", "Compare shape")
+                        : t("Tabung pembanding", "Compare cylinder")}
                     </button>
                   </div>
+                )}
+                {mask && useOutline && (
+                  <label>
+                    {t("Kedalaman visual", "Visual depth")} · {depth}%
+                    <input
+                      type="range"
+                      min="15"
+                      max="300"
+                      value={depth}
+                      onChange={(e) => setDepth(+e.target.value)}
+                    />
+                  </label>
+                )}
+                {mask && useOutline && (
+                  <p>
+                    {t(
+                      "Kedalaman dan sisi belakang diperkirakan. Pilih bentuk pembanding untuk rumus dan soal.",
+                      "Depth and the back are estimated. Select a comparison shape for the formula and quiz.",
+                    )}
+                  </p>
+                )}
+                {adjust(
+                  outline ? t("Jari-jari maksimum", "Maximum radius") : first,
+                  a,
+                  A,
+                )}
+                {pair && adjust(second, b, B)}
+                {pair && mask && useOutline && (
+                  <button
+                    className="sel"
+                    onClick={() =>
+                      B(
+                        Math.max(
+                          1,
+                          Math.min(
+                            50,
+                            Math.round(
+                              (((shape === 3 ? a : 2 * a) * mask.image.height) /
+                                mask.image.width) *
+                                10,
+                            ) / 10,
+                          ),
+                        ),
+                      )
+                    }
+                  >
+                    {shape === 3
+                      ? t(
+                          "Sesuaikan lebar dari proporsi foto",
+                          "Fit width to photo proportions",
+                        )
+                      : t(
+                          "Sesuaikan tinggi dari proporsi foto",
+                          "Fit height to photo proportions",
+                        )}
+                  </button>
+                )}
+                <div className="notice">
+                  {outline && (
+                    <>
+                      <b>
+                        {t(
+                          "Perkiraan volume luar",
+                          "Estimated exterior volume",
+                        )}{" "}
+                        ≈ {round(value(a, b) * outline.volumeRatio)} cm³
+                      </b>
+                      <p>
+                        {t(
+                          "Dihitung dari irisan melingkar sepanjang siluet. Soal memakai tabung pembanding.",
+                          "Based on circular slices along the outline. The quiz uses the comparison cylinder.",
+                        )}
+                      </p>
+                    </>
+                  )}
+                  {outline && (
+                    <p>
+                      {t(
+                        "Volume tabung pembanding",
+                        "Comparison cylinder volume",
+                      )}
+                    </p>
+                  )}
+                  {mask && (
+                    <p>
+                      {t("Bentuk pembanding", "Comparison shape")} ·{" "}
+                      {names[shape]}
+                    </p>
+                  )}
+                  <b>{formulas[shape]}</b>
+                  <br />
+                  {worked(a)}
                 </div>
-              )}
-              <button onClick={reset}>
-                <RotateCcw />
-                {t("Ubah ukuran", "Edit dimensions")}
-              </button>
-              <button
-                onClick={() =>
-                  share({ prompt, answer: String(key), source: worked(next) })
-                }
-              >
-                {t("Simpan ke Materiku", "Save to my notes")}
-              </button>
-            </>
-          )}
-        </section>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    challenge();
+                  }}
+                >
+                  {t("Coba soal", "Try a question")}
+                  <ArrowRight />
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>{prompt}</h3>
+                <p>
+                  {t(
+                    "Pilih rumus dan masukkan hasilnya.",
+                    "Choose a formula and enter the result.",
+                  )}
+                </p>
+                <div className="options">
+                  {[0, 1, 2]
+                    .map((j) => (j + Math.floor(a)) % 3)
+                    .map((j) => (
+                      <label key={j}>
+                        <input
+                          type="radio"
+                          checked={method === j}
+                          disabled={result !== null}
+                          onChange={() => setMethod(j)}
+                        />
+                        {methods[j]}
+                      </label>
+                    ))}
+                </div>
+                <label className="field">
+                  <input
+                    aria-label={t("Jawaban", "Answer")}
+                    disabled={result !== null}
+                    inputMode="decimal"
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                  />
+                  {units}
+                </label>
+                {result === null ? (
+                  <button
+                    className="primary"
+                    disabled={!valid || method < 0}
+                    onClick={grade}
+                  >
+                    {t("Periksa", "Check")}
+                  </button>
+                ) : (
+                  <div className="notice" role="status">
+                    <b>
+                      {result
+                        ? t("Tepat!", "Correct!")
+                        : method !== 1
+                          ? t(
+                              "Periksa rumus yang dipilih.",
+                              "Review the formula.",
+                            )
+                          : t(
+                              "Rumus tepat. Periksa perhitungan dan pembulatan.",
+                              "Right formula. Check arithmetic and rounding.",
+                            )}
+                    </b>
+                    <p>
+                      {
+                        [
+                          t(
+                            "Kalikan luas alas dengan tinggi.",
+                            "Multiply base area by height.",
+                          ),
+                          t(
+                            "Gunakan pangkat tiga untuk volume bola.",
+                            "Cube the radius for sphere volume.",
+                          ),
+                          t(
+                            "Luas memakai kuadrat jari-jari.",
+                            "Square the radius for area.",
+                          ),
+                          t(
+                            "Kalikan panjang dengan lebar.",
+                            "Multiply length by width.",
+                          ),
+                        ][shape]
+                      }
+                    </p>
+                    {worked(next)}
+                    <button
+                      className="sel"
+                      onClick={() => {
+                        show(true);
+                        setStep(0);
+                        document
+                          .querySelector(".scanner .stage")
+                          ?.scrollIntoView({ block: "start" });
+                      }}
+                    >
+                      {t("Lihat langkah di 3D", "View steps in 3D")}
+                    </button>
+                    <div>
+                      <button
+                        onClick={() => {
+                          A(next < 49 ? next : 3);
+                          reset();
+                        }}
+                      >
+                        {t("Latihan lanjutan", "Practice again")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <button onClick={reset}>
+                  <RotateCcw />
+                  {t("Ubah ukuran", "Edit dimensions")}
+                </button>
+                <button
+                  onClick={() =>
+                    share({ prompt, answer: String(key), source: worked(next) })
+                  }
+                >
+                  {t("Simpan ke Materiku", "Save to my notes")}
+                </button>
+              </>
+            )}
+          </section>
+        )}
       </div>
-      {history.length > 0 && (
+      {topic < 0 && history.length > 0 && (
         <details>
           <summary>
             {t("Riwayat saya", "My history")} · {history.length}

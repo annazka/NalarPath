@@ -7,6 +7,9 @@ import type { T } from "./content";
 
 import type { Profile } from "./profile";
 type ModelProps = {
+  c?: number;
+  focus?: number;
+  hideMeasure?: boolean;
   step?: number;
   depthPercent: number;
   silhouette: Silhouette | null;
@@ -32,6 +35,18 @@ function dimensions(shape: number, a: number, b: number) {
 }
 
 function buildGeometry(shape: number) {
+  if (shape === 4) return new THREE.ConeGeometry(1, 1, 80);
+  if (shape === 7) {
+    const tri = new THREE.Shape();
+    tri.moveTo(-0.5, -0.5);
+    tri.lineTo(0.5, -0.5);
+    tri.lineTo(0, 0.5);
+    tri.closePath();
+    return new THREE.ExtrudeGeometry(tri, {
+      depth: 1,
+      bevelEnabled: false,
+    }).translate(0, 0, -0.5);
+  }
   if (shape === 0) return new THREE.CylinderGeometry(1, 1, 1, 64);
   if (shape === 1) return new THREE.SphereGeometry(1, 64, 40);
   if (shape === 2)
@@ -42,7 +57,7 @@ function buildGeometry(shape: number) {
 // Project the visible face onto the shape. The rear uses the same image.
 function projectImage(geometry: THREE.BufferGeometry, shape: number) {
   const { position, uv } = geometry.attributes;
-  const width = shape === 3 ? 1 : 2;
+  const width = shape === 3 || shape >= 5 ? 1 : 2;
   const height = shape === 1 || shape === 2 ? 2 : 1;
   for (let i = 0; i < position.count; i++) {
     uv.setXY(
@@ -78,6 +93,9 @@ function revolve(profile: Profile) {
 
 export default function Solid({
   step,
+  c = 4,
+  focus,
+  hideMeasure,
   depthPercent,
   silhouette,
   shape,
@@ -90,11 +108,20 @@ export default function Solid({
   const guide = useRef<SVGSVGElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{
-    resize: (x: number, y: number, depthPercent: number, step?: number) => void;
+    resize: (
+      x: number,
+      y: number,
+      depthPercent: number,
+      step?: number,
+      focus?: number,
+      c?: number,
+      cut?: boolean,
+    ) => void;
     reset: () => void;
     toggle: () => void;
     spin: () => void;
   }>(null);
+  const [cut, slice] = useState(false);
   const [failed, setFailed] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [grid, setGrid] = useState(false);
@@ -136,12 +163,22 @@ export default function Solid({
       : null;
     if (texture) texture.colorSpace = THREE.SRGBColorSpace;
     const surface = custom
-      ? new THREE.MeshBasicMaterial({ map: texture })
+      ? new THREE.MeshStandardMaterial({
+          map: texture,
+          roughness: 0.82,
+          emissiveMap: texture,
+          emissive: 0x555555,
+        })
       : new THREE.MeshStandardMaterial({
           map: texture,
-          color: image ? 0xffffff : 0xff912e,
+          color: image ? 0xffffff : 0x26b598,
           roughness: 0.75,
         });
+    const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    let lastFocus: number | undefined,
+      lastCut = false;
+    let third = 4;
+    surface.side = THREE.DoubleSide;
     const mesh = new THREE.Mesh(geometry, surface);
     const edges = custom
       ? new THREE.BufferGeometry()
@@ -167,8 +204,8 @@ export default function Solid({
       renderer.render(scene, camera);
       const svg = guide.current;
       if (!svg || lesson === undefined) return;
-      const rect = shape === 3,
-        cylinder = shape === 0;
+      const rect = shape === 3 || shape >= 5,
+        cylinder = shape === 0 || shape === 4;
       const w = mesh.scale.x * (silhouette || rect ? 0.5 : 1);
       const h = mesh.scale.y * (silhouette || rect || cylinder ? 0.5 : 1);
       const project = (x: number, y: number, z = 0) => {
@@ -190,14 +227,31 @@ export default function Solid({
       const upright = (rect && lesson === 1) || (cylinder && lesson === 2);
       const full = lesson === 0;
       const y = cylinder && lesson === 1 ? -h : 0;
-      const start = upright
-        ? project(w, -h)
-        : project(full || rect ? -w : 0, y);
-      const end = upright ? project(w, h) : project(w, y);
-      const length = upright ? vertical : horizontal * (full && !rect ? 2 : 1);
+      const alongZ = shape >= 5 && lesson === 2;
+      const edge = mesh.scale.z * (silhouette ? 1 : 0.5);
+      const start = alongZ
+        ? project(w, -h, -edge)
+        : upright
+          ? project(w, -h)
+          : project(full || rect ? -w : 0, y);
+      const end = alongZ
+        ? project(w, -h, edge)
+        : upright
+          ? project(w, h)
+          : project(w, y);
+      const length = alongZ
+        ? shape === 6
+          ? horizontal
+          : third
+        : upright
+          ? vertical
+          : horizontal * (full && !rect ? 2 : 1);
       let outline = "";
       if (lesson > 0) {
-        if (rect)
+        if (shape === 7)
+          outline =
+            path([project(-w, -h), project(0, h), project(w, -h)]) + "Z";
+        else if (rect)
           outline =
             path([
               project(-w, h),
@@ -205,6 +259,10 @@ export default function Solid({
               project(w, -h),
               project(-w, -h),
             ]) + "Z";
+        else if (shape === 4)
+          outline =
+            path(circle(-h, false)) +
+            path([project(-w, -h), project(0, h), project(w, -h)]);
         else if (cylinder)
           outline =
             path(circle(-h, false)) +
@@ -240,7 +298,25 @@ export default function Solid({
       label.setAttribute("x", String(tx));
       label.setAttribute("y", String(ty + 5));
       label.textContent =
-        (rect ? (upright ? "l" : "p") : upright ? "h" : full ? "d" : "r") +
+        (shape === 6
+          ? "s"
+          : alongZ
+            ? shape === 7
+              ? "p"
+              : "h"
+            : shape === 7
+              ? upright
+                ? "h"
+                : "a"
+              : rect
+                ? upright
+                  ? "l"
+                  : "p"
+                : upright
+                  ? "h"
+                  : full
+                    ? "d"
+                    : "r") +
         " = " +
         Number(length.toFixed(2)) +
         " cm";
@@ -279,39 +355,71 @@ export default function Solid({
         }
         frame = requestAnimationFrame(animate);
       },
-      resize(x, y, depthPercent, step) {
-        // Reveal the circular base when the front projection is edge-on.
+      resize(x, y, depthPercent, step, focus, c, cut) {
+        third = c;
+        renderer.clippingPlanes = cut ? [plane] : [];
         if (
-          shape === 0 &&
-          step === 1 &&
-          lesson !== 1 &&
-          Math.abs(camera.position.y) < 0.1
+          step !== undefined &&
+          (lesson !== step || lastFocus !== focus || lastCut !== cut) &&
+          (focus !== undefined || step > 0 || cut)
         ) {
-          camera.position.y = 2.6;
+          pause();
+          const pos = cut
+            ? focus === 3
+              ? [4, 2, 5]
+              : step === 1
+                ? [5, -3, 4]
+                : step === 2
+                  ? [6, 2, 2]
+                  : [5, 2, 4]
+            : focus === 3
+              ? [2, 2, 6]
+              : step === 0
+                ? [0, 0.3, 6.5]
+                : step === 1
+                  ? shape === 0 || shape === 4
+                    ? [0, -5, 5]
+                    : [1, 1, 6.5]
+                  : [4, 2.7, 5];
+          camera.position.set(pos[0], pos[1], pos[2]);
+          camera.zoom = step === 1 ? 1.05 : 1;
+          camera.updateProjectionMatrix();
           controls.update();
         }
+        lastFocus = focus;
+        lastCut = cut;
         lesson = step;
         horizontal = x;
         vertical = y;
         const scale = dimensions(shape, x, y);
+        if (shape === 4) scale.set(x, y, x);
+        if (shape >= 5) scale.set(x, y, shape === 6 ? x : c);
         if (silhouette) {
           const aspect = silhouette.image.height / silhouette.image.width;
-          const width = shape === 3 ? x : 2 * x;
-          const height = shape === 0 || shape === 3 ? y : width * aspect;
+          const width = shape === 3 || shape >= 5 ? x : 2 * x;
+          const height = shape === 0 || shape >= 3 ? y : width * aspect;
           const depth =
-            Math.min(width, height) *
-            (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
+            shape >= 5
+              ? (shape === 6 ? x : c) / 2
+              : shape === 4
+                ? x
+                : Math.min(width, height) *
+                  (shape === 1 ? 0.5 : shape === 0 ? 0.42 : 0.07);
           scale.set(width, height, (depth * depthPercent) / 100);
         }
         const extent = silhouette
           ? Math.hypot(scale.x, scale.y, scale.z * 2) / 2
-          : shape === 1
-            ? x
-            : shape === 2
-              ? x
-              : shape === 0
-                ? Math.hypot(x, y / 2)
-                : Math.hypot(x, y) / 2;
+          : shape >= 5
+            ? Math.hypot(scale.x, scale.y, scale.z) / 2
+            : shape === 4
+              ? Math.hypot(x, y / 2)
+              : shape === 1
+                ? x
+                : shape === 2
+                  ? x
+                  : shape === 0
+                    ? Math.hypot(x, y / 2)
+                    : Math.hypot(x, y) / 2;
         // Keep a fixed scale for small changes, then fit large objects into view.
         if (!base) base = extent;
         mesh.scale
@@ -349,8 +457,20 @@ export default function Solid({
     };
   }, [shape, image, profile, silhouette]);
   useEffect(() => {
-    view.current?.resize(a, b, depthPercent, step);
-  }, [a, b, shape, image, profile, silhouette, depthPercent, step]);
+    view.current?.resize(a, b, depthPercent, step, focus, c, cut);
+  }, [
+    a,
+    b,
+    shape,
+    image,
+    profile,
+    silhouette,
+    depthPercent,
+    step,
+    c,
+    cut,
+    focus,
+  ]);
   return (
     <div className="modelView">
       <div
@@ -363,7 +483,10 @@ export default function Solid({
           viewBox="0 0 320 320"
           className="measure"
           aria-hidden="true"
-          style={{ display: step === undefined || failed ? "none" : "block" }}
+          style={{
+            display:
+              hideMeasure || step === undefined || failed ? "none" : "block",
+          }}
         >
           <path
             stroke="#005743"
@@ -395,6 +518,9 @@ export default function Solid({
         </p>
       ) : (
         <div className="tools">
+          <button aria-pressed={cut} onClick={() => slice(!cut)}>
+            {cut ? t("Satukan", "Restore") : t("Belah", "Slice")}
+          </button>
           <button aria-pressed={spinning} onClick={() => view.current?.spin()}>
             {spinning ? t("Jeda", "Pause") : t("Putar 360°", "Spin 360°")}
           </button>
